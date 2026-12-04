@@ -6,10 +6,11 @@ to agents too.
 
 ## What this repository is
 
-Community translations of the Data Stewardship Wizard (DSW) interface and emails,
-from DSW 5.0 on. A translation is a gettext PO file that DSW administrators
-upload as it is. GitHub Pages publishes every file unchanged at
-`https://ds-wizard.org/translations-hub/<version>/<code>/<file>.po`.
+Community translations of the Data Stewardship Wizard (DSW) from 5.0 on: the
+interface and emails, and the content of official knowledge models and document
+templates. A translation is a gettext PO file that DSW administrators upload as
+it is. GitHub Pages publishes every file unchanged at the same path under
+`https://ds-wizard.org/translations-hub/`.
 
 ```
 <version>/            DSW minor version, e.g. 5.0/ (the highest is the latest)
@@ -18,6 +19,10 @@ upload as it is. GitHub Pages publishes every file unchanged at
   <code>/             language code, e.g. de, pt-BR, zh-Hant
     wizard.po         application translation
     mail.po           email translation
+knowledge-models/<org>/<id>/<version>/   e.g. knowledge-models/dsw/root/2.8.1/
+  messages.pot        exported from DSW (source, do not edit)
+  <code>.po           translation, e.g. cs.po
+templates/<org>/<id>/<version>/          same, POT made with dsw-tdk
 glossary/
   terms.csv           English terms and definitions
   <code>.csv          agreed translations of those terms
@@ -41,13 +46,17 @@ They need Python 3.10+ and GNU gettext (`brew install gettext`, `apt install get
 - Never change a `msgid`, `msgid_plural`, `msgctxt` or the order of entries. Only
   `msgstr` values, fuzzy flags and translator comments are yours to edit.
 - Keep the header as it is, apart from credit comments. CI requires
-  `Language` to equal the directory name, `X-Display-Name` to be the language's
+  `Language` to equal the directory name (or the file name for knowledge models
+  and templates), `X-Display-Name` to be the language's
   own name for itself, and `Project-Id-Version` to equal the one in the POT.
 - Keep placeholders (`%s`), HTML tags, Markdown, leading and trailing spaces and
   punctuation that is part of the UI. Placeholders may move within the sentence.
 - Fill every plural form the header's `Plural-Forms` asks for (`msgstr[0]`,
   `msgstr[1]`, ...).
 - Write without line wrapping (`--no-wrap` on every gettext tool).
+- Knowledge model messages are long Markdown texts: keep the Markdown structure,
+  translate link text but never URLs, and keep line breaks (`\n`) where the
+  source has them.
 - Work in the latest version directory unless asked otherwise. Leave older
   versions alone.
 - Follow the glossary. If a needed term is missing or seems wrong, say so in the

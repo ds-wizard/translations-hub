@@ -13,6 +13,10 @@ Follow the rules in AGENTS.md. This is the workflow.
   stop and point to "Starting a new language" in CONTRIBUTING.md.
 - Version: the highest version directory unless the user names one.
 - File: `wizard.po` (application) or `mail.po` (emails); both if not specified.
+  For a knowledge model or document template the file is
+  `knowledge-models/<org>/<id>/<version>/<code>.po` or
+  `templates/<org>/<id>/<version>/<code>.po` (newest version unless named), and
+  its template is `messages.pot` next to it.
 - Task: missing messages (default), fuzzy messages to review, or both.
 
 Show progress first: `msgfmt --statistics -o /dev/null <version>/<code>/<file>.po`.
@@ -29,7 +33,8 @@ msgattrib --only-fuzzy --no-obsolete --no-wrap <version>/<code>/<file>.po -o "$W
 ```
 
 For `wizard.po`, which can have hundreds of missing messages, translate in batches
-of about 100 entries and agree the size with the user if it is large.
+of about 100 entries and agree the size with the user if it is large. Knowledge
+model messages are long Markdown texts: use batches of about 30.
 
 ## 3. Prepare context
 
@@ -56,7 +61,8 @@ msgcat --use-first --no-wrap "$WORK/todo.po" <version>/<code>/<file>.po -o "$WOR
 msgmerge --quiet --no-wrap --no-fuzzy-matching "$WORK/merged.po" <version>/<version-pot> -o <version>/<code>/<file>.po
 ```
 
-where `<version-pot>` is `wizard.pot` or `mail.pot` in the same version directory.
+where `<version-pot>` is `wizard.pot` or `mail.pot` in the same version directory
+(for knowledge models and templates, use their paths and `messages.pot`).
 `msgmerge` restores the POT order, so the diff shows only the changed entries.
 
 ## 6. Check

@@ -106,5 +106,56 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn('columns must be', problems)
 
 
+def make_content(root: pathlib.Path, kind: str, version: str, files: dict[str, str] | None = None):
+    vdir = root / kind / 'dsw' / 'root' / version
+    vdir.mkdir(parents=True)
+    coordinate = f'dsw:root:{version}'
+    (vdir / 'messages.pot').write_text(POT.replace('dsw-{kind}:{v}.0', coordinate))
+    for name, content in (files or {'cs.po': PO}).items():
+        (vdir / name).write_text(content.replace('dsw-{kind}:{v}.0', coordinate))
+
+
+class ContentTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name) / 'repo'
+        self.site = pathlib.Path(self.tmp.name) / 'site'
+        make_version(self.root, '5.0')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_publishes_knowledge_models_and_templates_with_latest(self):
+        make_content(self.root, 'knowledge-models', '2.8.1')
+        make_content(self.root, 'knowledge-models', '2.10.0')
+        make_content(self.root, 'templates', '3.0.0')
+        self.assertEqual(build_site(self.root, self.site), [])
+        index = json.loads((self.site / 'index.json').read_text())
+        km = index['knowledgeModels'][0]
+        self.assertEqual((km['id'], km['latest']), ('dsw:root', '2.10.0'))
+        self.assertEqual([v['version'] for v in km['versions']], ['2.10.0', '2.8.1'])
+        cs = km['versions'][0]['locales'][0]
+        self.assertEqual((cs['code'], cs['name'], cs['percent']), ('cs', 'Čeština', 50))
+        self.assertEqual(cs['path'], 'knowledge-models/dsw/root/2.10.0/cs.po')
+        self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/cs.po').is_file())
+        self.assertEqual(index['documentTemplates'][0]['latest'], '3.0.0')
+        self.assertIn('Document templates', (self.site / 'index.html').read_text())
+
+    def test_checks_language_from_file_name_and_version_header(self):
+        make_content(self.root, 'templates', '3.0.0', {
+            'de.po': PO,
+            'pt_BR.po': PO,
+            'cs.po': PO.replace('dsw-{kind}:{v}.0', 'dsw:root:2.0.0'),
+        })
+        problems = '\n'.join(build_site(self.root, self.site))
+        self.assertIn('"Language" must be "de"', problems)
+        self.assertIn('pt_BR.po: file name must be a language code', problems)
+        self.assertIn('"Project-Id-Version" must be "dsw:root:3.0.0"', problems)
+
+    def test_rejects_non_semver_version_dir(self):
+        make_content(self.root, 'templates', '3.0')
+        self.assertTrue(any('must be a version like' in p for p in build_site(self.root, self.site)))
+
+
 if __name__ == '__main__':
     unittest.main()

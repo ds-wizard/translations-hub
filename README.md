@@ -1,6 +1,6 @@
 # DSW Translations Hub
 
-*Community translations of the [Data Stewardship Wizard](https://ds-wizard.org) interface and emails*
+*Community translations of the [Data Stewardship Wizard](https://ds-wizard.org): its interface and emails, knowledge models and document templates*
 
 [![Check and Publish](https://github.com/ds-wizard/translations-hub/actions/workflows/site.yml/badge.svg)](https://github.com/ds-wizard/translations-hub/actions/workflows/site.yml)
 [![LICENSE](https://img.shields.io/github/license/ds-wizard/translations-hub)](LICENSE)
@@ -9,8 +9,8 @@
 
 ## Get a translation
 
-Since DSW 5.0, a translation is a gettext PO file. There are two kinds, and they
-cannot be swapped:
+Since DSW 5.0, a translation is a gettext PO file. For DSW itself there are two
+kinds, and they cannot be swapped:
 
 | File        | What it translates           | Upload in DSW under                   |
 |-------------|------------------------------|---------------------------------------|
@@ -41,6 +41,24 @@ are shown in English. See the
 [DSW guide](https://guide.ds-wizard.org/en/latest/application/administration/settings/translations/index.html)
 for details.
 
+### Knowledge models and document templates
+
+Knowledge models and document templates have their own translations (locales),
+one PO file per language and per exact version, named after the DSW package
+coordinates `<org>:<id>:<version>`:
+
+```
+https://ds-wizard.org/translations-hub/knowledge-models/<org>/<id>/<version>/<code>.po
+https://ds-wizard.org/translations-hub/templates/<org>/<id>/<version>/<code>.po
+https://ds-wizard.org/translations-hub/knowledge-models/<org>/<id>/latest/<code>.po
+```
+
+For example, `knowledge-models/dsw/root/2.8.1/zh-Hant.po` translates the
+`dsw:root:2.8.1` knowledge model. Import it in DSW from the knowledge model (or
+document template) detail, on the *Locales* tab, giving the language name.
+A locale translates the questionnaire content or the generated documents; it
+does not need the DSW interface in that language, and the other way round.
+
 ## Help translate
 
 Every translation here was made by volunteers, and every bit helps: a whole
@@ -63,6 +81,12 @@ help, as long as the pull request says so ([AGENTS.md](AGENTS.md)). A shared
   <code>/               one directory per language, named by its code, e.g. cs, pt-BR
     wizard.po           application translation
     mail.po             email translation
+knowledge-models/<org>/<id>/<version>/
+  messages.pot          message template exported from DSW
+  <code>.po             one translation per language, e.g. cs.po, zh-Hant.po
+templates/<org>/<id>/<version>/
+  messages.pot          message template made with dsw-tdk
+  <code>.po
 glossary/               shared terms and their agreed translations
 scripts/
   build_site.py         checks every translation and builds the site
@@ -70,17 +94,20 @@ AGENTS.md               instructions for AI agents (CLAUDE.md points here)
 ```
 
 The PO files are the only per-language files: their header holds the language
-code (`Language`), its display name (`X-Display-Name`) and the DSW message set
-(`Project-Id-Version`), and their comments credit the translators. The site
+code (`Language`), its display name (`X-Display-Name`) and what it translates
+(`Project-Id-Version`: the DSW message set or the package coordinates), and their
+comments credit the translators. The site
 publishes them unchanged, so a file in this repository is exactly what you
 download.
 
 ## History
 
 This repository replaces [wizard-locales](https://github.com/ds-wizard/wizard-locales)
-and the Weblate service at localize.ds-wizard.org from DSW 5.0 on. Translations for
-older versions, their history, and 5.0 drafts of Catalan, Greek, Portuguese,
-Brazilian Portuguese and Spanish stay in that archived repository; any of them can
+and [dsw-root-locales](https://github.com/ds-wizard/dsw-root-locales), and the Weblate
+service at localize.ds-wizard.org, from DSW 5.0 on. Translations for
+older versions, their history, the 5.0 drafts of Catalan, Greek, Portuguese,
+Brazilian Portuguese and Spanish, and the Brazilian Portuguese draft of `dsw:root`
+stay in those archived repositories; any of them can
 come back through a [new language issue](https://github.com/ds-wizard/translations-hub/issues/new?template=new-language.yml).
 
 ## Licence

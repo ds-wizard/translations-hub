@@ -9,6 +9,9 @@ against what DSW reads on upload, then copied unchanged to the site:
   <version>/wizard.pot         message templates for new translations
   <version>/mail.pot
   latest/...                   the same files for the newest version
+  knowledge-models/<org>/<id>/<version>/<code>.po   knowledge model locales
+  templates/<org>/<id>/<version>/<code>.po          document template locales
+  .../<org>/<id>/latest/...    the same files for the newest version of each
   glossary/                    shared terminology (see glossary/README.md)
   index.json                   machine-readable list of everything above
   index.html                   overview for people
@@ -36,6 +39,12 @@ GUIDE_URL = ('https://guide.ds-wizard.org/en/latest/application/administration/'
              'settings/translations/index.html')
 
 VERSION_RE = re.compile(r'^\d+\.\d+$')
+SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+$')
+# Directory -> (index.json key, heading); each holds <org>/<id>/<version>/messages.pot + <code>.po
+CONTENT_KINDS = {
+    'knowledge-models': ('knowledgeModels', 'Knowledge models'),
+    'templates': ('documentTemplates', 'Document templates'),
+}
 CODE_RE = re.compile(r'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$')
 # PO file in a language dir -> POT file in its version dir
 COMPONENTS = {'wizard.po': 'wizard.pot', 'mail.po': 'mail.pot'}
@@ -55,11 +64,11 @@ def header_fields(path: pathlib.Path) -> dict[str, str]:
     return dict(line.split(': ', 1) for line in value.split('\n') if ': ' in line)
 
 
-def check_header(po: pathlib.Path, pot: pathlib.Path) -> list[str]:
+def check_header(po: pathlib.Path, pot: pathlib.Path, code: str) -> list[str]:
     fields, expected = header_fields(po), header_fields(pot).get('Project-Id-Version')
     problems = []
-    if fields.get('Language') != po.parent.name:
-        problems.append(f'{po}: header "Language" must be "{po.parent.name}", '
+    if fields.get('Language') != code:
+        problems.append(f'{po}: header "Language" must be "{code}", '
                         f'is "{fields.get("Language", "")}"')
     if not fields.get('X-Display-Name'):
         problems.append(f'{po}: header "X-Display-Name" must be the language name '
@@ -161,7 +170,7 @@ def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, 
             elif (version_dir / pot_name).is_file():
                 locale_problems += check_po(po, version_dir / pot_name)
             if po.is_file() and (version_dir / pot_name).is_file():
-                locale_problems += check_header(po, version_dir / pot_name)
+                locale_problems += check_header(po, version_dir / pot_name, code)
         if locale_problems:
             problems += locale_problems
             continue
@@ -176,6 +185,49 @@ def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, 
             entry[po_name.removesuffix('.po')] = {'path': path, **statistics(site / path)}
         locales.append(entry)
     return {'version': version_dir.name, 'pot': pots, 'locales': locales}, problems
+
+
+def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tuple[list, list[str]]:
+    """Knowledge models or templates: <org>/<id>/<version>/messages.pot and <code>.po."""
+    items, problems = [], []
+    for item_dir in sorted(d for org in kind_dir.iterdir() if org.is_dir()
+                           for d in org.iterdir() if d.is_dir()):
+        rel = f'{kind}/{item_dir.parent.name}/{item_dir.name}'
+        version_dirs = sorted((d for d in item_dir.iterdir() if d.is_dir() and SEMVER_RE.match(d.name)),
+                              key=lambda d: tuple(int(p) for p in d.name.split('.')), reverse=True)
+        problems += [f'{d}: must be a version like 1.2.3' for d in item_dir.iterdir()
+                     if d.is_dir() and not SEMVER_RE.match(d.name)]
+        versions = []
+        for version_dir in version_dirs:
+            pot = version_dir / 'messages.pot'
+            if not pot.is_file():
+                problems.append(f'{pot}: missing')
+                continue
+            out_dir = site / rel / version_dir.name
+            out_dir.mkdir(parents=True)
+            shutil.copy(pot, out_dir / pot.name)
+            locales = []
+            for po in sorted(version_dir.glob('*.po')):
+                code = po.stem
+                if not CODE_RE.match(code):
+                    problems.append(f'{po}: file name must be a language code like cs.po or pt-BR.po')
+                    continue
+                po_problems = check_po(po, pot) + check_header(po, pot, code)
+                if po_problems:
+                    problems += po_problems
+                    continue
+                shutil.copy(po, out_dir / po.name)
+                path = f'{rel}/{version_dir.name}/{po.name}'
+                locales.append({'code': code, 'name': header_fields(po)['X-Display-Name'],
+                                'contributors': contributors(po), 'path': path,
+                                **statistics(po)})
+            versions.append({'version': version_dir.name,
+                             'pot': f'{rel}/{version_dir.name}/messages.pot', 'locales': locales})
+        if versions:
+            shutil.copytree(site / rel / versions[0]['version'], site / rel / 'latest')
+            items.append({'id': f'{item_dir.parent.name}:{item_dir.name}', 'path': rel,
+                          'latest': versions[0]['version'], 'versions': versions})
+    return items, problems
 
 
 def bar(stats: dict, label: str, path: str) -> str:
@@ -213,6 +265,30 @@ def render_html(index: dict) -> str:
         else:
             sections.append(f'<details><summary>{title}</summary>{table}</details>')
 
+    for key, title in CONTENT_KINDS.values():
+        if not index.get(key):
+            continue
+        parts = []
+        for item in index[key]:
+            latest_version = item['versions'][0]
+            rows = ''.join(
+                f'<tr id="{esc(item["id"])}-{esc(loc["code"])}">'
+                f'<th scope="row">{esc(loc["name"])} <code>{esc(loc["code"])}</code></th>'
+                + bar(loc, f'{loc["name"]} {item["id"]}', loc['path'])
+                + f'<td class="small">{esc(", ".join(loc["contributors"])) or "Looking for translators"}</td></tr>'
+                for loc in sorted(latest_version['locales'], key=lambda l: -l['percent']))
+            older = ', '.join(f'<a href="{REPO_URL}/tree/main/{item["path"]}/{v["version"]}">{v["version"]}</a>'
+                              for v in item['versions'][1:])
+            parts.append(
+                f'<h3 id="{esc(item["id"])}">{esc(item["id"])} <span class="small">{esc(item["latest"])}</span></h3>'
+                f'<table><thead><tr><th scope="col">Language</th><th scope="col">Translation</th>'
+                f'<th scope="col">Translated by</th></tr></thead><tbody>{rows}</tbody></table>'
+                f'<p class="small">Template for new languages: <a href="{latest_version["pot"]}">messages.pot</a>.'
+                + (f' Older versions: {older}.' if older else '') + '</p>')
+        sections.append(f'<section><h2>{title}</h2>'
+                        f'<p class="small">In DSW, open the {title.lower()[:-1]} detail, go to Locales and import the PO file.</p>'
+                        f'{"".join(parts)}</section>')
+
     latest = index['latest']
     return f'''<!DOCTYPE html>
 <html lang="en">
@@ -239,7 +315,8 @@ code {{ font-size: .85em; }}
 .cell {{ display: flex; justify-content: space-between; gap: .5rem; font-size: .9rem; }}
 .small, footer {{ font-size: .9rem; color: var(--muted); }}
 a {{ color: var(--accent); }}
-details {{ margin-top: 1.5rem; }}
+details, section {{ margin-top: 1.5rem; }}
+h3 {{ margin: 1.5rem 0 .25rem; font-size: 1.05rem; }}
 summary {{ cursor: pointer; font-weight: 600; font-size: 1.2rem; }}
 footer {{ margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; }}
 </style>
@@ -247,7 +324,7 @@ footer {{ margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem
 <body>
 <header>
 <h1>DSW Translations</h1>
-<p class="lead">Community translations of the Data Stewardship Wizard interface and emails.</p>
+<p class="lead">Community translations of the Data Stewardship Wizard: its interface and emails, knowledge models and document templates.</p>
 </header>
 
 <div class="cards">
@@ -305,6 +382,10 @@ def build_site(root: pathlib.Path, site: pathlib.Path) -> list[str]:
         problems += check_glossary(root / 'glossary')
         shutil.copytree(root / 'glossary', site / 'glossary')
     index = {'latest': latest, 'versions': versions}
+    for kind, (key, _) in CONTENT_KINDS.items():
+        if (root / kind).is_dir():
+            index[key], kind_problems = build_content(kind, root / kind, site)
+            problems += kind_problems
     (site / 'index.json').write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n',
                                      encoding='utf-8')
     (site / 'index.html').write_text(render_html(index), encoding='utf-8')
