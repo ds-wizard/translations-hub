@@ -1,0 +1,29 @@
+name: New language
+description: Start translating DSW into a language that is not here yet
+title: "New language: "
+labels: ["new language"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for offering to translate DSW! We will set up the files with you
+        and help you get started. See [CONTRIBUTING.md](https://github.com/ds-wizard/translations-hub/blob/main/CONTRIBUTING.md).
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Its name in English and its code, if you know it (e.g. Polish, pl or Portuguese (Brazil), pt-BR)
+    validations:
+      required: true
+  - type: checkboxes
+    id: parts
+    attributes:
+      label: What would you like to translate?
+      options:
+        - label: Application interface (wizard.po)
+        - label: Emails (mail.po)
+  - type: textarea
+    id: about
+    attributes:
+      label: About you
+      description: Optional. How you use DSW, whether others will help, and how you would like to be credited (name, ORCID).

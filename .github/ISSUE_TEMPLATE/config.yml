@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Chat with translators on Discord
+    url: https://discord.gg/MW3H9tdMcT
+    about: Ask questions and talk to other translators.
+  - name: Using translations in DSW
+    url: https://guide.ds-wizard.org/en/latest/application/administration/settings/translations/index.html
+    about: How to upload and enable a translation in DSW.
