@@ -2,7 +2,7 @@
 
 [![LICENSE](https://img.shields.io/github/license/ds-wizard/translations-hub)](../../LICENSE)
 [![Language](https://img.shields.io/badge/ISO%20639--1-zh--hant-blue)](https://en.wikipedia.org/wiki/Traditional_Chinese_characters)
-[![Translation status](https://img.shields.io/badge/status-see%20the%20hub-blue)](https://ds-wizard.github.io/translations-hub/#zh-Hant)
+[![Translation status](https://img.shields.io/badge/status-see%20the%20hub-blue)](https://ds-wizard.org/translations-hub/#zh-Hant)
 
 ## Contributors
 

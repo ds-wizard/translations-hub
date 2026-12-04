@@ -30,7 +30,7 @@ from package import COMPONENTS, package_locale
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 REPO_URL = 'https://github.com/ds-wizard/translations-hub'
-SITE_URL = 'https://ds-wizard.github.io/translations-hub'
+SITE_URL = 'https://ds-wizard.org/translations-hub'
 DISCORD_URL = 'https://discord.gg/MW3H9tdMcT'
 GUIDE_URL = ('https://guide.ds-wizard.org/en/latest/application/administration/'
              'settings/translations/index.html')

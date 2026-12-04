@@ -5,7 +5,7 @@
 [![Check and Publish](https://github.com/ds-wizard/translations-hub/actions/workflows/site.yml/badge.svg)](https://github.com/ds-wizard/translations-hub/actions/workflows/site.yml)
 [![LICENSE](https://img.shields.io/github/license/ds-wizard/translations-hub)](LICENSE)
 
-**Browse and download translations: <https://ds-wizard.github.io/translations-hub/>**
+**Browse and download translations: <https://ds-wizard.org/translations-hub/>**
 
 ## Get a translation
 
@@ -20,20 +20,20 @@ cannot be swapped:
 Each file has a stable address:
 
 ```
-https://ds-wizard.github.io/translations-hub/<version>/<code>/wizard.po
-https://ds-wizard.github.io/translations-hub/<version>/<code>/mail.po
-https://ds-wizard.github.io/translations-hub/latest/<code>/wizard.po
+https://ds-wizard.org/translations-hub/<version>/<code>/wizard.po
+https://ds-wizard.org/translations-hub/<version>/<code>/mail.po
+https://ds-wizard.org/translations-hub/latest/<code>/wizard.po
 ```
 
 `<version>` is the DSW minor version (such as `5.0`) and `<code>` the language code
 (such as `cs` or `pt-BR`). `latest` points to the newest version. For example:
 
 ```bash
-curl -O https://ds-wizard.github.io/translations-hub/5.0/de/wizard.po
+curl -O https://ds-wizard.org/translations-hub/5.0/de/wizard.po
 ```
 
 The files on the site are ready to upload: their headers are filled in for you.
-[`index.json`](https://ds-wizard.github.io/translations-hub/index.json) lists every
+[`index.json`](https://ds-wizard.org/translations-hub/index.json) lists every
 version, language, file and how complete it is, for scripts and tools.
 
 After uploading, enable the language in DSW. Messages that are not translated yet

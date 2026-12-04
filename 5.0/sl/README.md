@@ -2,7 +2,7 @@
 
 [![LICENSE](https://img.shields.io/github/license/ds-wizard/translations-hub)](../../LICENSE)
 [![Language](https://img.shields.io/badge/ISO%20639--1-sl-blue)](https://en.wikipedia.org/wiki/Slovene_language)
-[![Translation status](https://img.shields.io/badge/status-see%20the%20hub-blue)](https://ds-wizard.github.io/translations-hub/#sl)
+[![Translation status](https://img.shields.io/badge/status-see%20the%20hub-blue)](https://ds-wizard.org/translations-hub/#sl)
 
 ## Contributors
 
