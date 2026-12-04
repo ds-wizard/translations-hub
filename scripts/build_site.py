@@ -1,14 +1,15 @@
 """Check every translation and build the GitHub Pages site.
 
 For each version directory (e.g. 5.0/) and each language in it (e.g. 5.0/cs/),
-the PO files are checked with gettext (msgfmt, msgcmp), packaged with
-package.py and written to the site with their translation statistics:
+the PO files are checked with gettext (msgfmt, msgcmp) and their headers
+against what DSW reads on upload, then copied unchanged to the site:
 
   <version>/<code>/wizard.po   application translation, ready to upload
   <version>/<code>/mail.po     email translation, ready to upload
   <version>/wizard.pot         message templates for new translations
   <version>/mail.pot
   latest/...                   the same files for the newest version
+  glossary/                    shared terminology (see glossary/README.md)
   index.json                   machine-readable list of everything above
   index.html                   overview for people
 
@@ -24,9 +25,8 @@ import pathlib
 import re
 import shutil
 import subprocess
+import csv
 import sys
-
-from package import COMPONENTS, package_locale
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 REPO_URL = 'https://github.com/ds-wizard/translations-hub'
@@ -37,7 +37,69 @@ GUIDE_URL = ('https://guide.ds-wizard.org/en/latest/application/administration/'
 
 VERSION_RE = re.compile(r'^\d+\.\d+$')
 CODE_RE = re.compile(r'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$')
-LABELS = {'wizard.po': 'Application', 'mail.po': 'Emails'}
+# PO file in a language dir -> POT file in its version dir
+COMPONENTS = {'wizard.po': 'wizard.pot', 'mail.po': 'mail.pot'}
+# Translator credit lines like "# Jana Nováková <jana@example.org>, 2025."
+CREDIT_RE = re.compile(r'^# ([^<\n]+?) <([^>]*)>, [\d, ]+\.$', re.M)
+BOT_EMAIL_RE = re.compile(r'noreply|weblate', re.I)
+GLOSSARY_COLUMNS = ['term', 'translation', 'note']
+
+
+def header_fields(path: pathlib.Path) -> dict[str, str]:
+    """Fields of the PO header entry (msgid "")."""
+    text = path.read_text(encoding='utf-8')
+    match = re.search(r'^msgid ""\nmsgstr ((?:".*"\n?)+)', text, re.M)
+    if not match:
+        return {}
+    value = ''.join(re.findall(r'"(.*)"', match.group(1))).replace('\\n', '\n')
+    return dict(line.split(': ', 1) for line in value.split('\n') if ': ' in line)
+
+
+def check_header(po: pathlib.Path, pot: pathlib.Path) -> list[str]:
+    fields, expected = header_fields(po), header_fields(pot).get('Project-Id-Version')
+    problems = []
+    if fields.get('Language') != po.parent.name:
+        problems.append(f'{po}: header "Language" must be "{po.parent.name}", '
+                        f'is "{fields.get("Language", "")}"')
+    if not fields.get('X-Display-Name'):
+        problems.append(f'{po}: header "X-Display-Name" must be the language name '
+                        f'in that language, such as Deutsch')
+    if fields.get('Project-Id-Version') != expected:
+        problems.append(f'{po}: header "Project-Id-Version" must be "{expected}" '
+                        f'as in {pot.name}, is "{fields.get("Project-Id-Version", "")}"')
+    return problems
+
+
+def contributors(po: pathlib.Path) -> list[str]:
+    """Names from the translator credit comments, without bots, first come first."""
+    names = []
+    for name, email in CREDIT_RE.findall(po.read_text(encoding='utf-8')):
+        if not BOT_EMAIL_RE.search(email) and name not in names:
+            names.append(name)
+    return names
+
+
+def check_glossary(glossary: pathlib.Path) -> list[str]:
+    terms_file = glossary / 'terms.csv'
+    if not terms_file.is_file():
+        return []
+    with terms_file.open(encoding='utf-8', newline='') as f:
+        terms = [row['term'] for row in csv.DictReader(f)]
+    problems = [f'{terms_file}: "{t}" is listed more than once'
+                for t in sorted({t for t in terms if terms.count(t) > 1})]
+    for lang_file in sorted(glossary.glob('*.csv')):
+        if lang_file == terms_file:
+            continue
+        with lang_file.open(encoding='utf-8', newline='') as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames != GLOSSARY_COLUMNS:
+                problems.append(f'{lang_file}: columns must be {",".join(GLOSSARY_COLUMNS)}')
+                continue
+            for line, row in enumerate(reader, start=2):
+                if row['term'] not in terms:
+                    problems.append(f'{lang_file}:{line}: "{row["term"]}" is not in terms.csv; '
+                                    'add it there first')
+    return problems
 
 
 def find_versions(root: pathlib.Path) -> list[pathlib.Path]:
@@ -98,16 +160,17 @@ def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, 
                 locale_problems.append(f'{po}: missing')
             elif (version_dir / pot_name).is_file():
                 locale_problems += check_po(po, version_dir / pot_name)
+            if po.is_file() and (version_dir / pot_name).is_file():
+                locale_problems += check_header(po, version_dir / pot_name)
         if locale_problems:
             problems += locale_problems
             continue
-        try:
-            package_locale(locale_dir, out_dir / code)
-            meta = json.loads((locale_dir / 'locale.json').read_text(encoding='utf-8'))
-        except (OSError, ValueError) as e:
-            problems.append(f'{locale_dir}: {e}')
-            continue
-        entry = {'code': code, 'name': meta['name'], 'license': meta.get('license', '')}
+        shutil.copytree(locale_dir, out_dir / code)
+        wizard = locale_dir / 'wizard.po'
+        names = contributors(wizard) + [n for n in contributors(locale_dir / 'mail.po')
+                                        if n not in contributors(wizard)]
+        entry = {'code': code, 'name': header_fields(wizard)['X-Display-Name'],
+                 'contributors': names}
         for po_name in COMPONENTS:
             path = f'{version_dir.name}/{code}/{po_name}'
             entry[po_name.removesuffix('.po')] = {'path': path, **statistics(site / path)}
@@ -132,15 +195,14 @@ def render_html(index: dict) -> str:
         rows = []
         for loc in sorted(version['locales'], key=lambda l: -l['wizard']['percent']):
             code = loc['code']
-            readme = f'{REPO_URL}/blob/main/{v}/{code}/README.md'
             rows.append(
                 f'<tr id="{esc(code) if i == 0 else f"{v}-{esc(code)}"}">'
                 f'<th scope="row">{esc(loc["name"])} <code>{esc(code)}</code></th>'
                 + bar(loc['wizard'], f'{loc["name"]} application', loc['wizard']['path'])
                 + bar(loc['mail'], f'{loc["name"]} email', loc['mail']['path'])
-                + f'<td><a href="{readme}">Contributors</a></td></tr>')
+                + f'<td class="small">{esc(", ".join(loc["contributors"])) or "Looking for translators"}</td></tr>')
         table = (f'<table><thead><tr><th scope="col">Language</th><th scope="col">Application</th>'
-                 f'<th scope="col">Emails</th><th scope="col">Team</th></tr></thead>'
+                 f'<th scope="col">Emails</th><th scope="col">Translated by</th></tr></thead>'
                  f'<tbody>{"".join(rows)}</tbody></table>'
                  f'<p class="small">Starting a new language? Use the templates '
                  f'<a href="{version["pot"].get("wizard", "")}">wizard.pot</a> and '
@@ -208,6 +270,7 @@ footer {{ margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem
 <p>Translations are made by people like you, one pull request at a time.
 Any amount helps, even a few strings.</p>
 <p><a href="{REPO_URL}/blob/main/CONTRIBUTING.md">How to contribute</a> ·
+<a href="{REPO_URL}/tree/main/glossary">Glossary</a> ·
 <a href="{REPO_URL}/issues/new?template=new-language.yml">Start a new language</a> ·
 <a href="{DISCORD_URL}">Chat on Discord</a></p>
 </div>
@@ -238,6 +301,9 @@ def build_site(root: pathlib.Path, site: pathlib.Path) -> list[str]:
         return [f'{root}: no version directories (like 5.0/) found']
     latest = versions[0]['version']
     shutil.copytree(site / latest, site / 'latest')
+    if (root / 'glossary').is_dir():
+        problems += check_glossary(root / 'glossary')
+        shutil.copytree(root / 'glossary', site / 'glossary')
     index = {'latest': latest, 'versions': versions}
     (site / 'index.json').write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n',
                                      encoding='utf-8')

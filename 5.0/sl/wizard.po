@@ -1,5 +1,5 @@
 # Kryštof Komanec <krystof.komanec@gmail.com>, 2023.
-# Nadja Zlender <nadja.zlender@mf.uni-lj.si>, 2023, 2024.
+# Nadja Žlender <nadja.zlender@mf.uni-lj.si>, 2023, 2024.
 # Marek Suchánek <marek.suchanek@ds-wizard.org>, 2024.
 # Jana Martínková <j.martinkova@outlook.com>, 2024, 2025.
 # Weblate <noreply-mt-weblate@weblate.org>, 2025, 2026.
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3;\n"
-"X-Display-Name: Slovenian\n"
+"X-Display-Name: Slovenščina\n"
 
 #: apps/dsw/elm/Dsw/Layouts/AppLayout.elm:131
 #: packages/elm-common/elm/Common/Pages/Layout.elm:134

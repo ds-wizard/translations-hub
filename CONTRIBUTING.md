@@ -34,19 +34,28 @@ Translations are gettext PO files. Any PO editor works; we recommend
    - Entries marked *fuzzy* (Poedit: *Needs work*) are unconfirmed guesses, for
      example from machine translation or an older version. Check them and clear
      the mark when they are right.
-   - Prefer the same terms throughout. Look at how existing messages translate
-     *project*, *knowledge model* or *document template* before you choose a word.
+   - Use the agreed terms from the [glossary](glossary/) for your language, such
+     as how to translate *project*, *knowledge model* or *document template*.
    - If you are unsure, leave the message untranslated and say so in the pull
      request. English is shown in its place.
 4. Save without line wrapping. In Poedit: Settings → Advanced → untick
    *Wrap at*. This keeps diffs small and readable.
-5. Add yourself to the language's `README.md` under *Contributors* if you like,
-   with your GitHub handle and ORCID if you have one.
+5. Credit yourself: add a line like `# Jana Nováková <jana@example.org>, 2026.`
+   to the comments at the top of the file, or add the year to your existing line.
+   These names are shown on the hub page (email addresses are not).
 6. Open a pull request. The automatic check tells you if a file is broken; the
    message explains how to fix it.
 
-You do not need to fill in the PO header (`Project-Id-Version`, `Language`,
-`X-Display-Name`). The hub sets it when it publishes the file.
+Leave the rest of the header alone. DSW reads `Language`, `X-Display-Name` (the
+language's name in that language) and `Project-Id-Version` from it on upload, and
+the check makes sure they are right.
+
+### Using AI
+
+AI tools are welcome to help. Say in the pull request that you used AI and which
+tool; a maintainer then reviews it like any other contribution. You are
+responsible for what you submit, so read the result, especially messages people
+see often. [AGENTS.md](AGENTS.md) has the rules and workflow for AI agents.
 
 ### Trying your translation in DSW
 
@@ -56,28 +65,27 @@ Translations, then enable the language. See the
 
 ## Starting a new language
 
-After we have agreed on it in an issue, create the files with GNU gettext
-(`msginit`), using the language code as the directory name (`cs`, `pt-BR`,
-`zh-Hant`):
+After we have agreed on it in an issue, create the two PO files from the
+templates with GNU gettext. The directory is the language code, as DSW uses it
+(`pl`, `pt-BR`, `zh-Hant`):
 
 ```bash
-mkdir 5.0/xx
-msginit --no-translator --no-wrap -l xx -i 5.0/wizard.pot -o 5.0/xx/wizard.po
-msginit --no-translator --no-wrap -l xx -i 5.0/mail.pot -o 5.0/xx/mail.po
+mkdir 5.0/pl
+msginit --no-translator --no-wrap -l pl -i 5.0/wizard.pot -o 5.0/pl/wizard.po
+msginit --no-translator --no-wrap -l pl -i 5.0/mail.pot -o 5.0/pl/mail.po
 ```
 
-Then add `5.0/xx/locale.json`:
+`msginit` fills in `Language` and the plural rules. In both files, then:
 
-```json
-{
-  "name": "Language name in English",
-  "description": "Language name in English locale for Wizard",
-  "license": "CC-BY-4.0"
-}
-```
+- set `X-Display-Name` to the language's own name, such as `Polski`;
+- for a code with a region or script, change `Language` to the directory name
+  (`msginit -l pt_BR` writes `pt_BR`, but it must be `pt-BR`);
+- replace the instruction comments at the top with your credit line.
 
-and a `5.0/xx/README.md` with a *Contributors* section (copy one from another
-language). Poedit can create the PO files too: File → New from POT/PO file.
+Poedit can create the files too (File → New from POT/PO file); check the same
+header fields afterwards. Finally, start the language's glossary: copy the `term`
+column of [`glossary/terms.csv`](glossary/terms.csv) into `glossary/pl.csv` with the
+header `term,translation,note`.
 
 ## Checking locally
 
@@ -97,7 +105,8 @@ It lists every problem it finds. Open `_site/index.html` to see the result.
 - For larger changes, ask another speaker of the language to review if one is
   around; if not, a check that nothing is obviously broken is enough. Translations
   can always be improved later.
-- Welcome first-time contributors and credit them in the language's `README.md`.
+- Check that AI use is disclosed where it was used.
+- Welcome first-time contributors and make sure they have a credit line.
 
 ### Preparing a new DSW version
 
@@ -112,8 +121,15 @@ cp /path/to/new/wizard.pot /path/to/new/mail.pot 5.1/
 for po in 5.1/*/wizard.po 5.1/*/mail.po; do
   msgmerge --update --no-wrap --backup=none "$po" "5.1/$(basename "$po" .po).pot"
 done
+# msgmerge keeps the old Project-Id-Version; take it from the new templates
+sed -i.bak 's/^"Project-Id-Version: dsw-client:.*\\n"$/"Project-Id-Version: dsw-client:5.1.0\\n"/' 5.1/*/wizard.po
+sed -i.bak 's/^"Project-Id-Version: dsw-mail-templates:.*\\n"$/"Project-Id-Version: dsw-mail-templates:5.1.0\\n"/' 5.1/*/mail.po
+rm 5.1/*/*.bak
 python scripts/build_site.py -o _site/
 ```
+
+Use the exact `Project-Id-Version` values from the new POT files; the check
+tells you if they differ.
 
 Commit and open a pull request. Once merged, `latest/` points to the new version
 and translators should work in the new directory. Older versions stay published

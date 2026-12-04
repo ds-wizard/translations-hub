@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Display-Name: Turkish\n"
+"X-Display-Name: Türkçe\n"
 
 #: _common/footer.html.j2:155 _common/footer.txt.j2:7
 msgid "Please do not reply to this email"

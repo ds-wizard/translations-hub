@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Display-Name: Chinese (Traditional Han script)\n"
+"X-Display-Name: 繁體中文\n"
 
 #: apps/dsw/elm/Dsw/Layouts/AppLayout.elm:131
 #: packages/elm-common/elm/Common/Pages/Layout.elm:134

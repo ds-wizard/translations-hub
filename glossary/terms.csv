@@ -1,0 +1,44 @@
+term,definition
+Knowledge Model,"A reusable, versioned structure of chapters, questions and answers that defines what a project asks."
+Knowledge Model Editor,The part of DSW where knowledge models are created and edited.
+Project,"Work on answering the questions of a knowledge model, usually by a team, for example to write a data management plan."
+Project Template,A project prepared as a starting point for new projects.
+Questionnaire,The questions of a project as people fill them in.
+Document Template,A template that turns the answers of a project into a document such as a data management plan.
+Document Template Editor,The part of DSW where document templates are created and edited.
+Document,A file generated from a project using a document template.
+Format,"The output format of a document template, such as PDF or Word."
+Chapter,A top-level section of a knowledge model that groups questions.
+Question,A single question in a knowledge model.
+Answer,"A predefined option of an options question, or what someone has entered."
+Choice,One of the options of a multiple-choice question; several can be selected.
+Item,One entry in a list question; each item has the same follow-up questions.
+List of Items,A question type that lets people add any number of items.
+Value,A free-text or number answer typed in by the user.
+Reference,"A link from a question to further guidance, such as a web page or another question."
+Expert,A person who can be contacted for advice about a question.
+Integration,A connection to an external service that suggests answers to a question.
+Phase,"A stage of a project, such as before or after submitting a proposal, that decides which questions are desirable."
+Tag,A label on questions used to filter what is shown or exported.
+Metric,"A quality measure, such as findability, that answers can score on."
+Registry,"The DSW Registry, a public catalogue of shared knowledge models, document templates and translations."
+Version,A released state of a knowledge model or document template.
+Migration,Moving a project or knowledge model editor to a newer version of its knowledge model.
+Comment,A note people leave on a question in a project to discuss it.
+User,A person with an account in DSW.
+Role,"What a user may do in DSW, such as administrator, data steward or researcher."
+Owner,A project member who can do everything with the project.
+Editor,A project member who can change answers.
+Commenter,A project member who can read and comment but not change answers.
+Viewer,A project member who can only read.
+Sharing,Settings that decide who else can see or edit a project.
+Unanswered,A question that has no answer yet.
+Settings,Configuration of DSW or of a project.
+Dashboard,The start page after logging in.
+Import,Bringing content into DSW from a file or another source.
+Export,Saving content from DSW to a file.
+Preview,A view of a document or template before it is saved or published.
+API Key,A secret token that lets scripts and tools act on behalf of a user.
+Usage,How much of the instance's limits (users, storage and so on) is used.
+Look & Feel,"Settings for the appearance of an instance, such as its logo and colours."
+Translations,"The languages of the DSW interface and emails, managed under Settings."

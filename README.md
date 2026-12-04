@@ -32,7 +32,7 @@ https://ds-wizard.org/translations-hub/latest/<code>/wizard.po
 curl -O https://ds-wizard.org/translations-hub/5.0/de/wizard.po
 ```
 
-The files on the site are ready to upload: their headers are filled in for you.
+The files are ready to upload as they are.
 [`index.json`](https://ds-wizard.org/translations-hub/index.json) lists every
 version, language, file and how complete it is, for scripts and tools.
 
@@ -49,8 +49,10 @@ need to be a developer. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, 
 just [open an issue](https://github.com/ds-wizard/translations-hub/issues/new/choose)
 and we will help you along.
 
-Contributors are credited in the `README.md` of each language and on the hub page.
-Come and say hello on [Discord](https://discord.gg/MW3H9tdMcT).
+Contributors are credited in their PO files and on the hub page. AI tools may
+help, as long as the pull request says so ([AGENTS.md](AGENTS.md)). A shared
+[glossary](glossary/) keeps terms consistent. Come and say hello on
+[Discord](https://discord.gg/MW3H9tdMcT).
 
 ## Repository structure
 
@@ -61,18 +63,25 @@ Come and say hello on [Discord](https://discord.gg/MW3H9tdMcT).
   <code>/               one directory per language, named by its code, e.g. cs, pt-BR
     wizard.po           application translation
     mail.po             email translation
-    locale.json         language name and licence
-    README.md           contributors
+glossary/               shared terms and their agreed translations
 scripts/
   build_site.py         checks every translation and builds the site
-  package.py            fills in PO headers for upload
+AGENTS.md               instructions for AI agents (CLAUDE.md points here)
 ```
+
+The PO files are the only per-language files: their header holds the language
+code (`Language`), its display name (`X-Display-Name`) and the DSW message set
+(`Project-Id-Version`), and their comments credit the translators. The site
+publishes them unchanged, so a file in this repository is exactly what you
+download.
 
 ## History
 
 This repository replaces [wizard-locales](https://github.com/ds-wizard/wizard-locales)
 and the Weblate service at localize.ds-wizard.org from DSW 5.0 on. Translations for
-older versions and their history stay in that archived repository.
+older versions, their history, and 5.0 drafts of Catalan, Greek, Portuguese,
+Brazilian Portuguese and Spanish stay in that archived repository; any of them can
+come back through a [new language issue](https://github.com/ds-wizard/translations-hub/issues/new?template=new-language.yml).
 
 ## Licence
 
