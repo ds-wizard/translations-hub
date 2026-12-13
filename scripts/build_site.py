@@ -226,7 +226,7 @@ def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tupl
             versions.append({'version': version_dir.name,
                              'pot': f'{rel}/{version_dir.name}/messages.pot', 'locales': locales})
         if versions:
-            items.append({'id': f'{item_dir.parent.name}:{item_dir.name}', 'path': rel,
+            items.append({'id': f'{item_dir.parent.name}.{item_dir.name}', 'path': rel,
                           'latest': versions[0]['version'], 'versions': versions})
     return items, problems
 

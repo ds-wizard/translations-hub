@@ -45,7 +45,7 @@ for details.
 
 Knowledge models and document templates have their own translations (locales),
 one PO file per language and per exact version, named after the DSW package
-coordinates `<org>:<id>:<version>`:
+coordinates `<org>.<id>:<version>`:
 
 ```
 https://ds-wizard.org/translations-hub/knowledge-models/<org>/<id>/<version>/<code>.po
@@ -54,7 +54,7 @@ https://ds-wizard.org/translations-hub/knowledge-models/<org>/<id>/latest/<code>
 ```
 
 For example, `knowledge-models/dsw/root/2.8.1/zh-Hant.po` translates the
-`dsw:root:2.8.1` knowledge model. Import it in DSW from the knowledge model (or
+`dsw.root:2.8.1` knowledge model. Import it in DSW from the knowledge model (or
 document template) detail, on the *Locales* tab, giving the language name.
 A locale translates the questionnaire content or the generated documents; it
 does not need the DSW interface in that language, and the other way round.
@@ -106,7 +106,7 @@ This repository replaces [wizard-locales](https://github.com/ds-wizard/wizard-lo
 and [dsw-root-locales](https://github.com/ds-wizard/dsw-root-locales), and the Weblate
 service at localize.ds-wizard.org, from DSW 5.0 on. Translations for
 older versions, their history, the 5.0 drafts of Catalan, Greek, Portuguese,
-Brazilian Portuguese and Spanish, and the Brazilian Portuguese draft of `dsw:root`
+Brazilian Portuguese and Spanish, and the Brazilian Portuguese draft of `dsw.root`
 stay in those archived repositories; any of them can
 come back through a [new language issue](https://github.com/ds-wizard/translations-hub/issues/new?template=new-language.yml).
 

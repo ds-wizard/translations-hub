@@ -180,7 +180,7 @@ for po in $OLD/*.po; do
   msgmerge --no-wrap "$po" $NEW/messages.pot -o "$NEW/$(basename "$po")"
 done
 # set Project-Id-Version in each new PO file to the one in messages.pot
-sed -i.bak 's/^"Project-Id-Version: dsw:root:.*\\n"$/"Project-Id-Version: dsw:root:2.9.0\\n"/' $NEW/*.po
+sed -i.bak 's/^"Project-Id-Version: dsw.root:.*\\n"$/"Project-Id-Version: dsw.root:2.9.0\\n"/' $NEW/*.po
 rm $NEW/*.bak
 python scripts/build_site.py -o _site/
 ```
