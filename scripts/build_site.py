@@ -14,7 +14,8 @@ against what DSW reads on upload, then copied unchanged to the site:
   .../<org>/<id>/latest/...    the same files for the newest version of each
   glossary/                    shared terminology (see glossary/README.md)
   index.json                   machine-readable list of everything above
-  index.html                   overview for people
+  index.html                   overview for people, plus <version>/index.html and
+                               <org>/<id>/<version>/index.html for every version
 
 Usage:
   python scripts/build_site.py -o _site/
@@ -29,6 +30,7 @@ import re
 import shutil
 import subprocess
 import csv
+import posixpath
 import sys
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
@@ -224,73 +226,154 @@ def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tupl
             versions.append({'version': version_dir.name,
                              'pot': f'{rel}/{version_dir.name}/messages.pot', 'locales': locales})
         if versions:
-            shutil.copytree(site / rel / versions[0]['version'], site / rel / 'latest')
             items.append({'id': f'{item_dir.parent.name}:{item_dir.name}', 'path': rel,
                           'latest': versions[0]['version'], 'versions': versions})
     return items, problems
 
+# Home page introduction, formatted in render_page
+HERO = '''<div class="hero">
+<div class="wrap">
+<h1>DSW Translations</h1>
+<p class="lead">Community translations of the Data Stewardship Wizard: its interface and emails,
+knowledge models and document templates. Free to use, made by people like you.</p>
+<div class="cards">
+<div class="card">
+<h2>Use a translation</h2>
+<ol>
+<li>Download <code>wizard.po</code> (application) or <code>mail.po</code> (emails) below.</li>
+<li>In DSW, open Settings → Translations and upload it.</li>
+<li>Enable the language. <a href="{GUIDE_URL}">Guide</a></li>
+</ol>
+</div>
+<div class="card">
+<h2>Stable links</h2>
+<p>Every file has a predictable address, such as</p>
+<p><code>{site}/&lt;version&gt;/&lt;code&gt;/wizard.po</code></p>
+<p><code>latest/</code> always points to DSW {latest}. Scripts can read <a href="index.json">index.json</a>.</p>
+</div>
+<div class="card">
+<h2>Help translate</h2>
+<p>Any amount helps, even a few strings. AI tools are welcome if you say so.</p>
+<p><a href="{REPO_URL}/blob/main/CONTRIBUTING.md">How to contribute</a> ·
+<a href="{REPO_URL}/issues/new?template=new-language.yml">Start a new language</a> ·
+<a href="{DISCORD_URL}">Chat on Discord</a></p>
+</div>
+</div>
+</div>
+</div>
 
-def bar(stats: dict, label: str, path: str) -> str:
+'''
+
+
+def bar(stats: dict, label: str, path: str, base: str) -> str:
     pct = stats['percent']
     detail = f'{stats["translated"]} translated, {stats["fuzzy"]} need review, {stats["untranslated"]} to do'
     return (f'<td><div class="bar" title="{detail}"><span style="width:{pct}%"></span></div>'
             f'<div class="cell"><span>{pct}%</span>'
-            f'<a href="{path}" download aria-label="Download {label} PO file">{path.rsplit("/", 1)[1]}</a>'
-            f'</div></td>')
+            f'<a href="{posixpath.relpath(path, base)}" download aria-label="Download {label} PO file">'
+            f'{path.rsplit("/", 1)[1]}</a></div></td>')
 
 
-def render_html(index: dict) -> str:
+def language_cells(loc: dict) -> str:
     esc = html.escape
-    sections = []
-    for i, version in enumerate(index['versions']):
-        v = version['version']
-        rows = []
-        for loc in sorted(version['locales'], key=lambda l: -l['wizard']['percent']):
-            code = loc['code']
-            rows.append(
-                f'<tr id="{esc(code) if i == 0 else f"{v}-{esc(code)}"}">'
-                f'<th scope="row">{esc(loc["name"])} <code>{esc(code)}</code></th>'
-                + bar(loc['wizard'], f'{loc["name"]} application', loc['wizard']['path'])
-                + bar(loc['mail'], f'{loc["name"]} email', loc['mail']['path'])
-                + f'<td class="small">{esc(", ".join(loc["contributors"])) or "Looking for translators"}</td></tr>')
-        table = (f'<table><thead><tr><th scope="col">Language</th><th scope="col">Application</th>'
-                 f'<th scope="col">Emails</th><th scope="col">Translated by</th></tr></thead>'
-                 f'<tbody>{"".join(rows)}</tbody></table>'
-                 f'<p class="small">Starting a new language? Use the templates '
-                 f'<a href="{version["pot"].get("wizard", "")}">wizard.pot</a> and '
-                 f'<a href="{version["pot"].get("mail", "")}">mail.pot</a>.</p>')
-        title = f'DSW {v}' + (' (latest)' if i == 0 else '')
-        if i == 0:
-            sections.append(f'<section id="application"><h2>{title}</h2>'
-                            f'<p class="small">The application interface and the emails DSW sends.</p>'
-                            f'<div class="table-wrap">{table}</div></section>')
-        else:
-            sections.append(f'<details><summary>{title}</summary><div class="table-wrap">{table}</div></details>')
+    return f'<th scope="row">{esc(loc["name"])} <code>{esc(loc["code"])}</code></th>'
 
+
+def people_cell(loc: dict) -> str:
+    return f'<td class="small">{html.escape(", ".join(loc["contributors"])) or "Looking for translators"}</td>'
+
+
+def pot_links(paths, base: str) -> str:
+    return ' and '.join(f'<a href="{posixpath.relpath(p, base)}">{p.rsplit("/", 1)[1]}</a>' for p in paths)
+
+
+def app_table(version: dict, base: str) -> str:
+    """Table of application and email translations; links are relative to the page directory `base`."""
+    rows = ''.join(
+        f'<tr id="{html.escape(loc["code"])}">' + language_cells(loc)
+        + bar(loc['wizard'], f'{loc["name"]} application', loc['wizard']['path'], base)
+        + bar(loc['mail'], f'{loc["name"]} email', loc['mail']['path'], base)
+        + people_cell(loc) + '</tr>'
+        for loc in sorted(version['locales'], key=lambda l: -l['wizard']['percent']))
+    return (f'<div class="table-wrap"><table><thead><tr><th scope="col">Language</th>'
+            f'<th scope="col">Application</th><th scope="col">Emails</th><th scope="col">Translated by</th>'
+            f'</tr></thead><tbody>{rows}</tbody></table></div>'
+            f'<p class="small">Starting a new language? Use the templates '
+            f'{pot_links(version["pot"].values(), base)}.</p>')
+
+
+def content_table(version: dict, item: dict, base: str) -> str:
+    """Table of one knowledge model or template version; links are relative to `base`."""
+    rows = ''.join(
+        f'<tr id="{html.escape(loc["code"])}">' + language_cells(loc)
+        + bar(loc, f'{loc["name"]} {item["id"]}', loc['path'], base) + people_cell(loc) + '</tr>'
+        for loc in sorted(version['locales'], key=lambda l: -l['percent']))
+    return (f'<div class="table-wrap"><table><thead><tr><th scope="col">Language</th>'
+            f'<th scope="col">Translation</th><th scope="col">Translated by</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table></div>'
+            f'<p class="small">Template for new languages: {pot_links([version["pot"]], base)}.</p>')
+
+
+def version_links(versions: list[dict], href, current: str) -> str:
+    """'Versions: 5.1 (latest) · 5.0', linking every version but the one shown."""
+    links = []
+    for i, v in enumerate(versions):
+        label = v['version'] + (' (latest)' if i == 0 else '')
+        links.append(f'<strong aria-current="page">{label}</strong>' if v['version'] == current
+                     else f'<a href="{href(v["version"])}">{label}</a>')
+    return f'<p class="versions">Versions: {" · ".join(links)}</p>'
+
+
+def import_hint(title: str) -> str:
+    return (f'<p class="small">In DSW, open the {title.lower()[:-1]} detail, '
+            f'go to Locales and import the PO file.</p>')
+
+
+def home_body(index: dict) -> str:
+    app = index['versions'][0]
+    parts = [f'<section id="application"><h2>DSW application</h2>'
+             f'<p class="small">The application interface and the emails DSW sends.</p>'
+             + version_links(index['versions'], lambda v: f'{v}/', app['version'])
+             + app_table(app, '.') + '</section>']
     for kind, (key, title) in CONTENT_KINDS.items():
         if not index.get(key):
             continue
-        parts = []
-        for item in index[key]:
-            latest_version = item['versions'][0]
-            rows = ''.join(
-                f'<tr id="{esc(item["id"])}-{esc(loc["code"])}">'
-                f'<th scope="row">{esc(loc["name"])} <code>{esc(loc["code"])}</code></th>'
-                + bar(loc, f'{loc["name"]} {item["id"]}', loc['path'])
-                + f'<td class="small">{esc(", ".join(loc["contributors"])) or "Looking for translators"}</td></tr>'
-                for loc in sorted(latest_version['locales'], key=lambda l: -l['percent']))
-            older = ', '.join(f'<a href="{REPO_URL}/tree/main/{item["path"]}/{v["version"]}">{v["version"]}</a>'
-                              for v in item['versions'][1:])
-            parts.append(
-                f'<h3 id="{esc(item["id"])}">{esc(item["id"])} <span class="small">{esc(item["latest"])}</span></h3>'
-                f'<div class="table-wrap"><table><thead><tr><th scope="col">Language</th><th scope="col">Translation</th>'
-                f'<th scope="col">Translated by</th></tr></thead><tbody>{rows}</tbody></table></div>'
-                f'<p class="small">Template for new languages: <a href="{latest_version["pot"]}">messages.pot</a>.'
-                + (f' Older versions: {older}.' if older else '') + '</p>')
-        sections.append(f'<section id="{kind}"><h2>{title}</h2>'
-                        f'<p class="small">In DSW, open the {title.lower()[:-1]} detail, go to Locales and import the PO file.</p>'
-                        f'{"".join(parts)}</section>')
+        items = ''.join(
+            f'<h3 id="{html.escape(item["id"])}">{html.escape(item["id"])}</h3>'
+            + version_links(item['versions'], lambda v, p=item['path']: f'{p}/{v}/', item['latest'])
+            + content_table(item['versions'][0], item, '.')
+            for item in index[key])
+        parts.append(f'<section id="{kind}"><h2>{title}</h2>{import_hint(title)}{items}</section>')
+    return ''.join(parts)
 
+
+def write_pages(index: dict, site: pathlib.Path):
+    """index.html, plus one page per DSW version and per knowledge model or template version."""
+    (site / 'index.html').write_text(render_page(index, home_body(index)), encoding='utf-8')
+    for version in index['versions']:
+        v = version['version']
+        body = (f'<section><p class="small"><a href="../">All translations</a></p>'
+                f'<h1>DSW {v}</h1><p class="small">Application interface and emails.</p>'
+                + version_links(index['versions'], lambda x: f'../{x}/', v)
+                + app_table(version, v) + '</section>')
+        (site / v / 'index.html').write_text(render_page(index, body, f'DSW {v}', '../'), encoding='utf-8')
+    for kind, (key, title) in CONTENT_KINDS.items():
+        for item in index.get(key, []):
+            root = '../' * (item['path'].count('/') + 2)
+            for version in item['versions']:
+                v = version['version']
+                body = (f'<section><p class="small"><a href="{root}">All translations</a> · '
+                        f'<a href="{root}#{kind}">{title}</a></p>'
+                        f'<h1>{html.escape(item["id"])} {v}</h1>{import_hint(title)}'
+                        + version_links(item['versions'], lambda x: f'../{x}/', v)
+                        + content_table(version, item, f'{item["path"]}/{v}') + '</section>')
+                (site / item['path'] / v / 'index.html').write_text(
+                    render_page(index, body, f'{item["id"]} {v}', root), encoding='utf-8')
+
+
+def render_page(index: dict, body: str, title: str = '', root: str = '') -> str:
+    """The page shell in the DSW style; the home page (no title) also gets the hero."""
+    esc = html.escape
     latest = index['latest']
     # The DSW logo with its lettering in currentColor, so it follows the light and dark themes
     logo = ('<svg viewBox="0 0 684 188" role="img" aria-label="DSW" xmlns="http://www.w3.org/2000/svg">'
@@ -300,13 +383,16 @@ def render_html(index: dict) -> str:
             '<path d="m490.16 123.05c0 11.86-4.2502 21.193-12.75 28s-20.33 10.22-35.49 10.24c-14 0-26.353-2.6367-37.06-7.91v-25.83c7.2434 3.3654 14.74 6.1573 22.42 8.35 5.4656 1.5281 11.105 2.3448 16.78 2.43 6.0867 0 10.753-1.17 14-3.51s4.8933-5.8133 4.94-10.42c0.034179-2.4607-0.71915-4.8678-2.15-6.87-1.7383-2.2963-3.8757-4.2609-6.31-5.8-2.7667-1.86-8.4333-4.8267-17-8.9-8-3.7733-14-7.3967-18-10.87-3.925-3.3974-7.1633-7.5149-9.54-12.13-2.4821-5.0216-3.7105-10.57-3.58-16.17 0-11.62 3.9233-20.757 11.77-27.41s18.693-9.9867 32.54-10.001c6.5667-0.026834 13.11 0.78644 19.470 2.4207 6.6213 1.7795 13.097 4.0628 19.37 6.83l-8.95 21.66c-5.6248-2.4054-11.413-4.4104-17.32-6-4.4029-1.1202-8.9269-1.6945-13.47-1.71-5.2467 0-9.2733 1.23-12.08 3.69-2.7854 2.4011-4.3333 5.9346-4.21 9.61-0.052968 2.2578 0.53658 4.4843 1.7 6.42 1.4272 2.1198 3.2714 3.9265 5.42 5.31 2.4733 1.7 8.3367 4.77 17.59 9.21 12.233 5.8733 20.617 11.757 25.15 17.65 4.5333 5.8933 6.7867 13.13 6.7602 21.71z"/>'
             '<path d="m650.13 159.53h-31.6l-17.72-69c-0.66667-2.4533-1.7867-7.53-3.36-15.23s-2.4833-12.867-2.73-15.5c-0.36 3.24-1.2533 8.4367-2.68 15.59s-2.5333 12.26-3.32 15.32l-17.63 68.83h-31.51l-33.38-131.38h27.3l16.74 71.71c2.92 13.24 5.0367 24.71 6.35 34.41 0.36-3.4067 1.18-8.69 2.46-15.85s2.49-12.717 3.63-16.67l19.060-73.6h26.26l19 73.6c0.84 3.2933 1.8867 8.3233 3.14 15.09s2.2067 12.577 2.86 17.43c0.6-4.6667 1.5567-10.49 2.87-17.47s2.5067-12.627 3.58-16.94l16.64-71.71h27.3l-33.26 131.37z"/>'
             '</g></svg>')
-    nav = ''.join(f'<a href="#{kind}">{title}</a>' for kind, (key, title) in CONTENT_KINDS.items() if index.get(key))
+    nav = ''.join(f'<a href="{root}#{kind}">{kind_title}</a>'
+                  for kind, (key, kind_title) in CONTENT_KINDS.items() if index.get(key))
+    hero = '' if title else HERO.format(REPO_URL=REPO_URL, GUIDE_URL=GUIDE_URL, DISCORD_URL=DISCORD_URL,
+                                          latest=esc(latest), site=SITE_URL.removeprefix('https://'))
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSW Translations</title>
+<title>{esc(title) + ' · ' if title else ''}DSW Translations</title>
 <meta name="description" content="Community translations of the Data Stewardship Wizard: interface, emails, knowledge models and document templates.">
 <link rel="icon" href="https://ds-wizard.org/static/icons/favicon-32x32.png">
 <script>
@@ -384,8 +470,8 @@ tbody tr:hover {{ background: var(--band); }}
 .bar span {{ display: block; height: 100%; background: var(--brand); }}
 .cell {{ display: flex; justify-content: space-between; gap: .75rem; font-size: .9rem; }}
 .small {{ font-size: .9rem; color: var(--muted); }}
-details {{ margin-top: 1.5rem; }}
-summary {{ cursor: pointer; font-weight: 700; font-size: 1.2rem; }}
+main h1 {{ font-size: 2rem; line-height: 1.2; margin: .25rem 0 .5rem; }}
+.versions {{ margin: .5rem 0 1rem; }}
 footer {{ background: var(--band); margin-top: 3rem; padding: 2rem 0; font-size: .9rem; color: var(--muted); }}
 @media (max-width: 720px) {{ .topbar {{ position: static; }} .topbar nav {{ margin-left: 0; gap: .75rem 1rem; }} .hero {{ padding: 2rem 0; }} }}
 </style>
@@ -393,9 +479,9 @@ footer {{ background: var(--band); margin-top: 3rem; padding: 2rem 0; font-size:
 <body>
 <header class="topbar">
 <div class="wrap">
-<a class="brand" href="./">{logo}<span>Translations</span></a>
+<a class="brand" href="{root or './'}">{logo}<span>Translations</span></a>
 <nav aria-label="Main">
-<a href="#application">Application</a>
+<a href="{root}#application">Application</a>
 {nav}
 <a href="{REPO_URL}/tree/main/glossary">Glossary</a>
 <a href="{REPO_URL}">GitHub</a>
@@ -405,39 +491,8 @@ footer {{ background: var(--band); margin-top: 3rem; padding: 2rem 0; font-size:
 </div>
 </header>
 
-<div class="hero">
-<div class="wrap">
-<h1>DSW Translations</h1>
-<p class="lead">Community translations of the Data Stewardship Wizard: its interface and emails,
-knowledge models and document templates. Free to use, made by people like you.</p>
-<div class="cards">
-<div class="card">
-<h2>Use a translation</h2>
-<ol>
-<li>Download <code>wizard.po</code> (application) or <code>mail.po</code> (emails) below.</li>
-<li>In DSW, open Settings → Translations and upload it.</li>
-<li>Enable the language. <a href="{GUIDE_URL}">Guide</a></li>
-</ol>
-</div>
-<div class="card">
-<h2>Stable links</h2>
-<p>Every file has a predictable address, such as</p>
-<p><code>{SITE_URL.removeprefix("https://")}/&lt;version&gt;/&lt;code&gt;/wizard.po</code></p>
-<p><code>latest/</code> always points to DSW {esc(latest)}. Scripts can read <a href="index.json">index.json</a>.</p>
-</div>
-<div class="card">
-<h2>Help translate</h2>
-<p>Any amount helps, even a few strings. AI tools are welcome if you say so.</p>
-<p><a href="{REPO_URL}/blob/main/CONTRIBUTING.md">How to contribute</a> ·
-<a href="{REPO_URL}/issues/new?template=new-language.yml">Start a new language</a> ·
-<a href="{DISCORD_URL}">Chat on Discord</a></p>
-</div>
-</div>
-</div>
-</div>
-
-<main class="wrap">
-{"".join(sections)}
+{hero}<main class="wrap">
+{body}
 </main>
 
 <footer>
@@ -465,7 +520,6 @@ def build_site(root: pathlib.Path, site: pathlib.Path) -> list[str]:
     if not versions:
         return [f'{root}: no version directories (like 5.0/) found']
     latest = versions[0]['version']
-    shutil.copytree(site / latest, site / 'latest')
     if (root / 'glossary').is_dir():
         problems += check_glossary(root / 'glossary')
         shutil.copytree(root / 'glossary', site / 'glossary')
@@ -476,7 +530,12 @@ def build_site(root: pathlib.Path, site: pathlib.Path) -> list[str]:
             problems += kind_problems
     (site / 'index.json').write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n',
                                      encoding='utf-8')
-    (site / 'index.html').write_text(render_html(index), encoding='utf-8')
+    write_pages(index, site)
+    # latest/ copies are made after the pages, so they carry a page too
+    shutil.copytree(site / latest, site / 'latest')
+    for kind, (key, _) in CONTENT_KINDS.items():
+        for item in index.get(key, []):
+            shutil.copytree(site / item['path'] / item['latest'], site / item['path'] / 'latest')
     (site / '.nojekyll').touch()
     return problems
 

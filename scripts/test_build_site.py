@@ -1,6 +1,7 @@
 """Tests for build_site.py. Run: python -m unittest discover scripts"""
 import json
 import pathlib
+import re
 import tempfile
 import unittest
 
@@ -140,6 +141,30 @@ class ContentTest(unittest.TestCase):
         self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/cs.po').is_file())
         self.assertEqual(index['documentTemplates'][0]['latest'], '3.0.0')
         self.assertIn('Document templates', (self.site / 'index.html').read_text())
+
+    def test_writes_a_page_per_version_with_working_links(self):
+        make_version(self.root, '5.1')
+        make_content(self.root, 'knowledge-models', '2.8.1')
+        make_content(self.root, 'knowledge-models', '2.10.0')
+        self.assertEqual(build_site(self.root, self.site), [])
+        home = (self.site / 'index.html').read_text()
+        self.assertIn('href="5.0/"', home)
+        self.assertIn('href="knowledge-models/dsw/root/2.8.1/"', home)
+        self.assertIn('href="5.1/cs/wizard.po"', home)
+        old = (self.site / '5.0' / 'index.html').read_text()
+        self.assertIn('<title>DSW 5.0 · DSW Translations</title>', old)
+        self.assertIn('href="cs/wizard.po"', old)
+        self.assertIn('href="../5.1/"', old)
+        km = (self.site / 'knowledge-models/dsw/root/2.8.1/index.html').read_text()
+        self.assertIn('href="cs.po"', km)
+        self.assertIn('href="../2.10.0/"', km)
+        self.assertIn('href="../../../../"', km)
+        self.assertTrue((self.site / 'latest' / 'index.html').is_file())
+        self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/index.html').is_file())
+        # every relative link on every page points to a file or directory of the site
+        for page in self.site.rglob('index.html'):
+            for href in re.findall(r'href="([^"#:]+)"', page.read_text()):
+                self.assertTrue((page.parent / href).exists(), f'{page}: {href}')
 
     def test_checks_language_from_file_name_and_version_header(self):
         make_content(self.root, 'templates', '3.0.0', {
