@@ -309,7 +309,6 @@ def render_html(index: dict) -> str:
 <title>DSW Translations</title>
 <meta name="description" content="Community translations of the Data Stewardship Wizard: interface, emails, knowledge models and document templates.">
 <link rel="icon" href="https://ds-wizard.org/static/icons/favicon-32x32.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700&display=swap">
 <script>
 // Apply a saved theme before the page paints; without one, the system setting decides
 const saved = localStorage.getItem('theme');
