@@ -311,13 +311,15 @@ def render_html(index: dict) -> str:
 <link rel="icon" href="https://ds-wizard.org/static/icons/favicon-32x32.png">
 <script>
 // Apply a saved theme before the page paints; without one, the system setting decides
-const saved = localStorage.getItem('theme');
+// localStorage can be unavailable (private modes, file previews): then the choice is just not kept
+let saved = null;
+try {{ saved = localStorage.getItem('theme'); }} catch (e) {{}}
 if (saved) document.documentElement.dataset.theme = saved;
 function toggleTheme() {{
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
-  localStorage.setItem('theme', root.dataset.theme);
+  try {{ localStorage.setItem('theme', root.dataset.theme); }} catch (e) {{}}
 }}
 </script>
 <style>
