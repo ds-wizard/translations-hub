@@ -22,6 +22,8 @@ body:
       options:
         - label: Application interface (wizard.po)
         - label: Emails (mail.po)
+        - label: A knowledge model (name it below)
+        - label: A document template (name it below)
   - type: textarea
     id: about
     attributes:

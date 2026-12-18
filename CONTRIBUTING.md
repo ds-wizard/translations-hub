@@ -42,7 +42,8 @@ Translations are gettext PO files. Any PO editor works; we recommend
    *Wrap at*. This keeps diffs small and readable.
 5. Credit yourself: add a line like `# Jana Nováková <jana@example.org>, 2026.`
    to the comments at the top of the file, or add the year to your existing line.
-   These names are shown on the hub page (email addresses are not).
+   These names are shown on the site, in the details of the language (email
+   addresses are not).
 6. Open a pull request. The automatic check tells you if a file is broken; the
    message explains how to fix it.
 
@@ -170,6 +171,21 @@ now. For a new version (or a new package), get its message template:
   *Export .pot file*;
 - document template: in a checkout of the template at its release tag, run
   `dsw-tdk pot -o messages.pot` with the `dsw-tdk` version matching DSW.
+
+A new package also needs `<org>/<id>/about.ini`, which the site shows on its page.
+Links are optional and can have any label:
+
+```ini
+[about]
+name = Questionnaire Report
+description = Exported questions and answers from a questionnaire
+
+[links]
+DSW Registry = https://registry.ds-wizard.org/document-templates/dsw.questionnaire-report:3.0.0
+GitHub = https://github.com/ds-wizard/questionnaire-report-template
+```
+
+With only this file, the package is listed as waiting for its first translation.
 
 Then create the version directory and carry the translations over:
 

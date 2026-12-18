@@ -70,7 +70,7 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual((self.site / 'latest' / 'cs' / 'mail.po').read_bytes(),
                          (self.root / '5.1' / 'cs' / 'mail.po').read_bytes())
         self.assertTrue((self.site / '5.0' / 'wizard.pot').is_file())
-        html = (self.site / 'index.html').read_text()
+        html = (self.site / '5.1' / 'index.html').read_text()
         self.assertIn('Jana Nováková', html)
         self.assertNotIn('jana@example.org', html)
 
@@ -100,6 +100,9 @@ class BuildSiteTest(unittest.TestCase):
         (glossary / 'cs.csv').write_text('term,translation,note\nProject,Projekt,\n')
         self.assertEqual(build_site(self.root, self.site), [])
         self.assertTrue((self.site / 'glossary' / 'cs.csv').is_file())
+        page = (self.site / 'glossary' / 'index.html').read_text()
+        for text in ('Work on a questionnaire.', 'Projekt', 'Čeština'):
+            self.assertIn(text, page)
         (glossary / 'de.csv').write_text('term,translation,note\nProjekt,Projekt,\n')
         (glossary / 'fr.csv').write_text('term,translation\nProject,Projet\n')
         problems = '\n'.join(build_site(self.root, self.site))
@@ -107,9 +110,19 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn('columns must be', problems)
 
 
+ABOUT = '''[about]
+name = Common <Model>
+description = For planning.
+
+[links]
+GitHub = https://github.com/ds-wizard/example
+'''
+
+
 def make_content(root: pathlib.Path, kind: str, version: str, files: dict[str, str] | None = None):
     vdir = root / kind / 'dsw' / 'root' / version
     vdir.mkdir(parents=True)
+    (vdir.parent / 'about.ini').write_text(ABOUT)
     coordinate = f'dsw.root:{version}'
     (vdir / 'messages.pot').write_text(POT.replace('dsw-{kind}:{v}.0', coordinate))
     for name, content in (files or {'cs.po': PO}).items():
@@ -140,31 +153,55 @@ class ContentTest(unittest.TestCase):
         self.assertEqual(cs['path'], 'knowledge-models/dsw/root/2.10.0/cs.po')
         self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/cs.po').is_file())
         self.assertEqual(index['documentTemplates'][0]['latest'], '3.0.0')
-        self.assertIn('Document templates', (self.site / 'index.html').read_text())
+        page = (self.site / 'templates/dsw/root/index.html').read_text()
+        self.assertIn('<h1>Common &lt;Model&gt;</h1>', page)
+        self.assertIn('href="https://github.com/ds-wizard/example"', page)
+        self.assertIn('href="https://registry.ds-wizard.org/document-templates/dsw.root:3.0.0"', page)
+
+    def test_lists_a_template_that_has_no_versions_yet(self):
+        item = self.root / 'templates' / 'dsw' / 'report'
+        item.mkdir(parents=True)
+        (item / 'about.ini').write_text(ABOUT)
+        self.assertEqual(build_site(self.root, self.site), [])
+        self.assertIsNone(json.loads((self.site / 'index.json').read_text())['documentTemplates'][0]['latest'])
+        self.assertIn('href="../templates/dsw/report/"', (self.site / 'templates/index.html').read_text())
+        self.assertIn('Waiting for its first translation', (self.site / 'templates/dsw/report/index.html').read_text())
+
+    def test_reports_missing_or_broken_about(self):
+        make_content(self.root, 'templates', '3.0.0')
+        about = self.root / 'templates/dsw/root/about.ini'
+        about.write_text('[about]\nname = Report\n[links]\nGitHub = javascript:alert(1)\n')
+        problems = '\n'.join(build_site(self.root, self.site))
+        self.assertIn('"description" is missing', problems)
+        self.assertIn('link "GitHub" must start with https://', problems)
+        about.write_text('name = no section\n')
+        self.assertTrue(any('about.ini' in p for p in build_site(self.root, self.site)))
 
     def test_writes_a_page_per_version_with_working_links(self):
         make_version(self.root, '5.1')
         make_content(self.root, 'knowledge-models', '2.8.1')
         make_content(self.root, 'knowledge-models', '2.10.0')
         self.assertEqual(build_site(self.root, self.site), [])
-        home = (self.site / 'index.html').read_text()
-        self.assertIn('href="5.0/"', home)
-        self.assertIn('href="knowledge-models/dsw/root/2.8.1/"', home)
-        self.assertIn('href="5.1/cs/wizard.po"', home)
+        app = (self.site / 'application' / 'index.html').read_text()
+        self.assertIn('href="../5.0/"', app)
+        self.assertIn('href="../5.1/cs/wizard.po"', app)
+        item = (self.site / 'knowledge-models/dsw/root/index.html').read_text()
+        self.assertIn('2.8.1/cs.po"', item)
+        self.assertIn('2.10.0/cs.po"', item)
         old = (self.site / '5.0' / 'index.html').read_text()
         self.assertIn('<title>DSW 5.0 · DSW Translations</title>', old)
-        self.assertIn('href="cs/wizard.po"', old)
+        self.assertIn('href="../5.0/cs/wizard.po"', old)
         self.assertIn('href="../5.1/"', old)
         km = (self.site / 'knowledge-models/dsw/root/2.8.1/index.html').read_text()
-        self.assertIn('href="cs.po"', km)
         self.assertIn('href="../2.10.0/"', km)
         self.assertIn('href="../../../../"', km)
         self.assertTrue((self.site / 'latest' / 'index.html').is_file())
         self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/index.html').is_file())
         # every relative link on every page points to a file or directory of the site
         for page in self.site.rglob('index.html'):
-            for href in re.findall(r'href="([^"#:]+)"', page.read_text()):
-                self.assertTrue((page.parent / href).exists(), f'{page}: {href}')
+            for href in re.findall(r'(?:href|src)="(?!https:)([^"#]+)', page.read_text()):
+                target = page.parent / href
+                self.assertTrue((target / 'index.html' if target.is_dir() else target).is_file(), f'{page}: {href}')
 
     def test_checks_language_from_file_name_and_version_header(self):
         make_content(self.root, 'templates', '3.0.0', {

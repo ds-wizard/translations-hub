@@ -67,7 +67,7 @@ need to be a developer. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, 
 just [open an issue](https://github.com/ds-wizard/translations-hub/issues/new/choose)
 and we will help you along.
 
-Contributors are credited in their PO files and on the hub page. AI tools may
+Contributors are credited in their PO files and on the site, in the details of each language. AI tools may
 help, as long as the pull request says so ([AGENTS.md](AGENTS.md)). A shared
 [glossary](glossary/) keeps terms consistent. Come and say hello on
 [Discord](https://discord.gg/MW3H9tdMcT).
@@ -81,15 +81,17 @@ help, as long as the pull request says so ([AGENTS.md](AGENTS.md)). A shared
   <code>/               one directory per language, named by its code, e.g. cs, pt-BR
     wizard.po           application translation
     mail.po             email translation
-knowledge-models/<org>/<id>/<version>/
-  messages.pot          message template exported from DSW
-  <code>.po             one translation per language, e.g. cs.po, zh-Hant.po
-templates/<org>/<id>/<version>/
-  messages.pot          message template made with dsw-tdk
-  <code>.po
+knowledge-models/<org>/<id>/
+  about.ini             name, description and links shown on the site
+  <version>/
+    messages.pot        message template exported from DSW
+    <code>.po           one translation per language, e.g. cs.po, zh-Hant.po
+templates/<org>/<id>/   the same; without a version it is listed as waiting for translators
 glossary/               shared terms and their agreed translations
 scripts/
   build_site.py         checks every translation and builds the site
+  pages.py              the HTML pages
+assets/                 styles, script, font and pictures of the site
 AGENTS.md               instructions for AI agents (CLAUDE.md points here)
 ```
 
@@ -114,3 +116,5 @@ come back through a [new language issue](https://github.com/ds-wizard/translatio
 
 All translations are licensed under the
 [Creative Commons Attribution 4.0 (CC BY 4.0)](LICENSE).
+The site also uses the Open Sans font (Apache License 2.0) and an illustration from
+[unDraw](https://undraw.co/license), both in `assets/`.

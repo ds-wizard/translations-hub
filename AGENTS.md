@@ -19,6 +19,7 @@ it is. GitHub Pages publishes every file unchanged at the same path under
   <code>/             language code, e.g. de, pt-BR, zh-Hant
     wizard.po         application translation
     mail.po           email translation
+knowledge-models/<org>/<id>/about.ini    name, description and links for the site
 knowledge-models/<org>/<id>/<version>/   e.g. knowledge-models/dsw/root/2.8.1/
   messages.pot        exported from DSW (source, do not edit)
   <code>.po           translation, e.g. cs.po
@@ -27,9 +28,10 @@ glossary/
   terms.csv           English terms and definitions
   <code>.csv          agreed translations of those terms
 scripts/build_site.py checks everything and builds the site
+scripts/pages.py      the HTML pages; their styles and script are in assets/
 ```
 
-There is no other metadata: the PO header carries it.
+There is no other metadata about translations: the PO header carries it.
 
 ## Commands
 
