@@ -14,8 +14,8 @@ Follow the rules in AGENTS.md. This is the workflow.
 - Version: the highest version directory unless the user names one.
 - File: `wizard.po` (application) or `mail.po` (emails); both if not specified.
   For a knowledge model or document template the file is
-  `knowledge-models/<org>/<id>/<version>/<code>.po` or
-  `templates/<org>/<id>/<version>/<code>.po` (newest version unless named), and
+  `knowledge-models/<id>/<version>/<code>.po` or
+  `templates/<id>/<version>/<code>.po` (newest version unless named), and
   its template is `messages.pot` next to it.
 - Task: missing messages (default), fuzzy messages to review, or both.
 

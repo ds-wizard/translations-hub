@@ -119,11 +119,12 @@ GitHub = https://github.com/ds-wizard/example
 '''
 
 
-def make_content(root: pathlib.Path, kind: str, version: str, files: dict[str, str] | None = None):
-    vdir = root / kind / 'dsw' / 'root' / version
+def make_content(root: pathlib.Path, kind: str, version: str, files: dict[str, str] | None = None,
+                 item: str = 'dsw.root'):
+    vdir = root / kind / item / version
     vdir.mkdir(parents=True)
     (vdir.parent / 'about.ini').write_text(ABOUT)
-    coordinate = f'dsw.root:{version}'
+    coordinate = f'{item}:{version}'
     (vdir / 'messages.pot').write_text(POT.replace('dsw-{kind}:{v}.0', coordinate))
     for name, content in (files or {'cs.po': PO}).items():
         (vdir / name).write_text(content.replace('dsw-{kind}:{v}.0', coordinate))
@@ -150,26 +151,26 @@ class ContentTest(unittest.TestCase):
         self.assertEqual([v['version'] for v in km['versions']], ['2.10.0', '2.8.1'])
         cs = km['versions'][0]['locales'][0]
         self.assertEqual((cs['code'], cs['name'], cs['percent']), ('cs', 'Čeština', 50))
-        self.assertEqual(cs['path'], 'knowledge-models/dsw/root/2.10.0/cs.po')
-        self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/cs.po').is_file())
+        self.assertEqual(cs['path'], 'knowledge-models/dsw.root/2.10.0/cs.po')
+        self.assertTrue((self.site / 'knowledge-models/dsw.root/latest/cs.po').is_file())
         self.assertEqual(index['documentTemplates'][0]['latest'], '3.0.0')
-        page = (self.site / 'templates/dsw/root/index.html').read_text()
+        page = (self.site / 'templates/dsw.root/index.html').read_text()
         self.assertIn('<h1>Common &lt;Model&gt;</h1>', page)
         self.assertIn('href="https://github.com/ds-wizard/example"', page)
         self.assertIn('href="https://registry.ds-wizard.org/document-templates/dsw.root:3.0.0"', page)
 
     def test_lists_a_template_that_has_no_versions_yet(self):
-        item = self.root / 'templates' / 'dsw' / 'report'
+        item = self.root / 'templates' / 'dsw.report'
         item.mkdir(parents=True)
         (item / 'about.ini').write_text(ABOUT)
         self.assertEqual(build_site(self.root, self.site), [])
         self.assertIsNone(json.loads((self.site / 'index.json').read_text())['documentTemplates'][0]['latest'])
-        self.assertIn('href="../templates/dsw/report/"', (self.site / 'templates/index.html').read_text())
-        self.assertIn('Waiting for its first translation', (self.site / 'templates/dsw/report/index.html').read_text())
+        self.assertIn('href="../templates/dsw.report/"', (self.site / 'templates/index.html').read_text())
+        self.assertIn('Waiting for its first translation', (self.site / 'templates/dsw.report/index.html').read_text())
 
     def test_reports_missing_or_broken_about(self):
         make_content(self.root, 'templates', '3.0.0')
-        about = self.root / 'templates/dsw/root/about.ini'
+        about = self.root / 'templates/dsw.root/about.ini'
         about.write_text('[about]\nname = Report\n[links]\nGitHub = javascript:alert(1)\n')
         problems = '\n'.join(build_site(self.root, self.site))
         self.assertIn('"description" is missing', problems)
@@ -185,18 +186,18 @@ class ContentTest(unittest.TestCase):
         app = (self.site / 'application' / 'index.html').read_text()
         self.assertIn('href="../5.0/"', app)
         self.assertIn('href="../5.1/cs/wizard.po"', app)
-        item = (self.site / 'knowledge-models/dsw/root/index.html').read_text()
+        item = (self.site / 'knowledge-models/dsw.root/index.html').read_text()
         self.assertIn('2.8.1/cs.po"', item)
         self.assertIn('2.10.0/cs.po"', item)
         old = (self.site / '5.0' / 'index.html').read_text()
         self.assertIn('<title>DSW 5.0 · DSW Translations</title>', old)
         self.assertIn('href="../5.0/cs/wizard.po"', old)
         self.assertIn('href="../5.1/"', old)
-        km = (self.site / 'knowledge-models/dsw/root/2.8.1/index.html').read_text()
+        km = (self.site / 'knowledge-models/dsw.root/2.8.1/index.html').read_text()
         self.assertIn('href="../2.10.0/"', km)
-        self.assertIn('href="../../../../"', km)
+        self.assertIn('href="../../../"', km)
         self.assertTrue((self.site / 'latest' / 'index.html').is_file())
-        self.assertTrue((self.site / 'knowledge-models/dsw/root/latest/index.html').is_file())
+        self.assertTrue((self.site / 'knowledge-models/dsw.root/latest/index.html').is_file())
         # every relative link on every page points to a file or directory of the site
         for page in self.site.rglob('index.html'):
             for href in re.findall(r'(?:href|src)="(?!https:)([^"#]+)', page.read_text()):
@@ -213,6 +214,18 @@ class ContentTest(unittest.TestCase):
         self.assertIn('"Language" must be "de"', problems)
         self.assertIn('pt_BR.po: file name must be a language code', problems)
         self.assertIn('"Project-Id-Version" must be "dsw.root:3.0.0"', problems)
+
+    def test_takes_the_whole_id_from_the_directory(self):
+        make_content(self.root, 'templates', '2.0.1', item='dmp.eosc.cz.rda-madmp')
+        self.assertEqual(build_site(self.root, self.site), [])
+        item = json.loads((self.site / 'index.json').read_text())['documentTemplates'][0]
+        self.assertEqual((item['id'], item['path']), ('dmp.eosc.cz.rda-madmp', 'templates/dmp.eosc.cz.rda-madmp'))
+        self.assertTrue((self.site / 'templates/dmp.eosc.cz.rda-madmp/latest/cs.po').is_file())
+        for path in (self.root / 'templates/dmp.eosc.cz.rda-madmp/2.0.1').iterdir():  # as dsw-tdk writes it
+            path.write_text(path.read_text().replace('madmp:2.0.1', 'madmp:2.0.1 2.0.1'))
+        self.assertEqual(build_site(self.root, self.site), [])
+        (self.root / 'templates/dmp.eosc.cz.rda-madmp').rename(self.root / 'templates/dmp.rda-madmp')
+        self.assertTrue(any('must be "dmp.rda-madmp:2.0.1"' in p for p in build_site(self.root, self.site)))
 
     def test_rejects_non_semver_version_dir(self):
         make_content(self.root, 'templates', '3.0')

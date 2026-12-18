@@ -9,9 +9,9 @@ against what DSW reads on upload, then copied unchanged to the site:
   <version>/wizard.pot         message templates for new translations
   <version>/mail.pot
   latest/...                   the same files for the newest version
-  knowledge-models/<org>/<id>/<version>/<code>.po   knowledge model locales
-  templates/<org>/<id>/<version>/<code>.po          document template locales
-  .../<org>/<id>/latest/...    the same files for the newest version of each
+  knowledge-models/<id>/<version>/<code>.po   knowledge model locales
+  templates/<id>/<version>/<code>.po          document template locales
+  .../<id>/latest/...          the same files for the newest version of each
   glossary/                    shared terminology (see glossary/README.md)
   index.json                   machine-readable list of everything above
   **/index.html                pages for people, see pages.py
@@ -211,14 +211,14 @@ def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, 
 
 
 def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tuple[list, list[str]]:
-    """Knowledge models or templates: <org>/<id>/about.ini and <version>/{messages.pot,<code>.po}.
+    """Knowledge models or templates: <id>/about.ini and <version>/{messages.pot,<code>.po}.
 
+    <id> is the whole DSW identifier, such as dsw.root; it can have any number of dots.
     An item without versions is listed too, as one that waits for its first translation.
     """
     items, problems = [], []
-    for item_dir in sorted(d for org in kind_dir.iterdir() if org.is_dir()
-                           for d in org.iterdir() if d.is_dir()):
-        rel = f'{kind}/{item_dir.parent.name}/{item_dir.name}'
+    for item_dir in sorted(d for d in kind_dir.iterdir() if d.is_dir()):
+        rel = f'{kind}/{item_dir.name}'
         version_dirs = sorted((d for d in item_dir.iterdir() if d.is_dir() and SEMVER_RE.match(d.name)),
                               key=lambda d: tuple(int(p) for p in d.name.split('.')), reverse=True)
         problems += [f'{d}: must be a version like 1.2.3' for d in item_dir.iterdir()
@@ -231,6 +231,11 @@ def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tupl
             if not pot.is_file():
                 problems.append(f'{pot}: missing')
                 continue
+            coordinate = f'{item_dir.name}:{version_dir.name}'
+            found = header_fields(pot).get('Project-Id-Version', '')
+            if found.split(' ')[0] != coordinate:  # dsw-tdk writes "<id>:<version> <version>"
+                problems.append(f'{pot}: header "Project-Id-Version" must be "{coordinate}" as in the directory '
+                                f'names, is "{found}"')
             out_dir = site / rel / version_dir.name
             out_dir.mkdir(parents=True)
             shutil.copy(pot, out_dir / pot.name)
@@ -251,7 +256,7 @@ def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tupl
                                 **statistics(po)})
             versions.append({'version': version_dir.name,
                              'pot': f'{rel}/{version_dir.name}/messages.pot', 'locales': locales})
-        items.append({'id': f'{item_dir.parent.name}.{item_dir.name}', **about, 'path': rel,
+        items.append({'id': item_dir.name, **about, 'path': rel,
                       'latest': versions[0]['version'] if versions else None, 'versions': versions})
     return items, problems
 

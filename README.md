@@ -45,15 +45,15 @@ for details.
 
 Knowledge models and document templates have their own translations (locales),
 one PO file per language and per exact version, named after the DSW package
-coordinates `<org>.<id>:<version>`:
+coordinates `<id>:<version>`. The ID is used whole, with all its dots, such as `dsw.root`:
 
 ```
-https://ds-wizard.org/translations-hub/knowledge-models/<org>/<id>/<version>/<code>.po
-https://ds-wizard.org/translations-hub/templates/<org>/<id>/<version>/<code>.po
-https://ds-wizard.org/translations-hub/knowledge-models/<org>/<id>/latest/<code>.po
+https://ds-wizard.org/translations-hub/knowledge-models/<id>/<version>/<code>.po
+https://ds-wizard.org/translations-hub/templates/<id>/<version>/<code>.po
+https://ds-wizard.org/translations-hub/knowledge-models/<id>/latest/<code>.po
 ```
 
-For example, `knowledge-models/dsw/root/2.8.1/zh-Hant.po` translates the
+For example, `knowledge-models/dsw.root/2.8.1/zh-Hant.po` translates the
 `dsw.root:2.8.1` knowledge model. Import it in DSW from the knowledge model (or
 document template) detail, on the *Locales* tab, giving the language name.
 A locale translates the questionnaire content or the generated documents; it
@@ -81,12 +81,12 @@ help, as long as the pull request says so ([AGENTS.md](AGENTS.md)). A shared
   <code>/               one directory per language, named by its code, e.g. cs, pt-BR
     wizard.po           application translation
     mail.po             email translation
-knowledge-models/<org>/<id>/
+knowledge-models/<id>/
   about.ini             name, description and links shown on the site
   <version>/
     messages.pot        message template exported from DSW
     <code>.po           one translation per language, e.g. cs.po, zh-Hant.po
-templates/<org>/<id>/   the same; without a version it is listed as waiting for translators
+templates/<id>/         the same; without a version it is listed as waiting for translators
 glossary/               shared terms and their agreed translations
 scripts/
   build_site.py         checks every translation and builds the site

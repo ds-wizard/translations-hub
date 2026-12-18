@@ -19,11 +19,11 @@ it is. GitHub Pages publishes every file unchanged at the same path under
   <code>/             language code, e.g. de, pt-BR, zh-Hant
     wizard.po         application translation
     mail.po           email translation
-knowledge-models/<org>/<id>/about.ini    name, description and links for the site
-knowledge-models/<org>/<id>/<version>/   e.g. knowledge-models/dsw/root/2.8.1/
+knowledge-models/<id>/about.ini          name, description and links for the site
+knowledge-models/<id>/<version>/         e.g. knowledge-models/dsw.root/2.8.1/
   messages.pot        exported from DSW (source, do not edit)
   <code>.po           translation, e.g. cs.po
-templates/<org>/<id>/<version>/          same, POT made with dsw-tdk
+templates/<id>/<version>/                same, POT made with dsw-tdk
 glossary/
   terms.csv           English terms and definitions
   <code>.csv          agreed translations of those terms

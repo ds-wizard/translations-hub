@@ -61,8 +61,8 @@ see often. [AGENTS.md](AGENTS.md) has the rules and workflow for AI agents.
 ### Knowledge models and document templates
 
 They work the same way, with one PO file per language:
-`knowledge-models/<org>/<id>/<version>/<code>.po` or
-`templates/<org>/<id>/<version>/<code>.po`. Work in the newest version directory.
+`knowledge-models/<id>/<version>/<code>.po` or
+`templates/<id>/<version>/<code>.po`. Work in the newest version directory.
 
 Knowledge model messages are long: question texts, advice and resource pages in
 Markdown. Keep the Markdown (links, lists, emphasis) intact and translate the link
@@ -73,8 +73,8 @@ such as `question/<uuid>/text`.
 To add a language, create its file from the template:
 
 ```bash
-msginit --no-translator --no-wrap -l pl -i knowledge-models/dsw/root/2.8.1/messages.pot \
-  -o knowledge-models/dsw/root/2.8.1/pl.po
+msginit --no-translator --no-wrap -l pl -i knowledge-models/dsw.root/2.8.1/messages.pot \
+  -o knowledge-models/dsw.root/2.8.1/pl.po
 ```
 
 then set `X-Display-Name` (and `Language` for codes like `pt-BR`) as described in
@@ -172,7 +172,7 @@ now. For a new version (or a new package), get its message template:
 - document template: in a checkout of the template at its release tag, run
   `dsw-tdk pot -o messages.pot` with the `dsw-tdk` version matching DSW.
 
-A new package also needs `<org>/<id>/about.ini`, which the site shows on its page.
+A new package also needs `<id>/about.ini`, which the site shows on its page.
 Links are optional and can have any label:
 
 ```ini
@@ -190,7 +190,7 @@ With only this file, the package is listed as waiting for its first translation.
 Then create the version directory and carry the translations over:
 
 ```bash
-NEW=knowledge-models/dsw/root/2.9.0 OLD=knowledge-models/dsw/root/2.8.1
+NEW=knowledge-models/dsw.root/2.9.0 OLD=knowledge-models/dsw.root/2.8.1
 mkdir -p $NEW && cp /path/to/exported.pot $NEW/messages.pot
 for po in $OLD/*.po; do
   msgmerge --no-wrap "$po" $NEW/messages.pot -o "$NEW/$(basename "$po")"

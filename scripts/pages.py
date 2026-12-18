@@ -4,8 +4,8 @@
   application/                         every DSW version with its languages
   <version>/                           one DSW version
   knowledge-models/, templates/        list of knowledge models or document templates
-  <kind>/<org>/<id>/                   about one of them, and its languages per version
-  <kind>/<org>/<id>/<version>/         one version
+  <kind>/<id>/                         about one of them, and its languages per version
+  <kind>/<id>/<version>/               one version
   glossary/                            terms and their translations
 
 Links are relative (`root` is the way back to the top), so the site works in any directory.
