@@ -120,9 +120,12 @@ tbody th { font-weight: 700; }
 .details dt { font-weight: 700; }
 .details dd { margin: 0; }
 .people { list-style: none; margin: 0; padding: 0; }
-.people li { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.25rem; padding: .2rem 0; }
-.people span { min-width: 12rem; }
-.people a { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); }
+/* Every kind of link has its own column, so a missing one leaves a gap instead of moving the others */
+.people li { display: grid; grid-template-columns: 14rem 11rem 11rem 1fr; align-items: center; gap: .1rem .75rem; padding: .2rem 0; }
+.people .orcid { grid-column: 2; }
+.people .github { grid-column: 3; }
+.people .homepage { grid-column: 4; }
+.people a { display: flex; align-items: center; gap: .4rem; min-width: 0; overflow-wrap: anywhere; font-size: .9rem; color: var(--muted); }
 .people a:hover { color: var(--link); }
 .people a::before { content: ""; width: 1.1rem; height: 1.1rem; flex: none; }
 .people .orcid::before { background: url(orcid.svg) center / contain no-repeat; }
@@ -152,6 +155,8 @@ footer p { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 
   .topbar nav { order: 1; width: 100%; margin: 0; }
   html { scroll-padding-top: 1rem; }
   .band img { display: none; }
+  /* The links move below the name, one per line */
+  .people li { display: block; padding: .3rem 0; }
 }
 @media (max-width: 600px) {
   .topbar .button { display: none; }

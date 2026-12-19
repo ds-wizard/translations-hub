@@ -4,8 +4,8 @@
 # tychuang1211 <polarbear.cs05@g2.nctu.edu.tw>, 2025.
 # Cheng-Jen Lee <cjlee@iis.sinica.edu.tw>, 2025.
 # Weblate Translation Memory <noreply-mt-weblate-translation-memory@weblate.org>, 2025, 2026.
-# Chia Hsun Wang <allywang@iis.sinica.edu.tw>, 2026.
-# Chia-Hsun Wong <wanally@gmail.com>, 2026.
+# Chia-Hsun Wang <allywang@iis.sinica.edu.tw>, 2026.
+# Chia-Hsun Wang <wanally@gmail.com>, 2026.
 # Chun-Shih Chang <austin20463@gmail.com>, 2026.
 msgid ""
 msgstr ""
