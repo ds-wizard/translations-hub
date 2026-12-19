@@ -64,7 +64,7 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual([v['version'] for v in index['versions']], ['5.1', '5.0'])
         cs = index['versions'][0]['locales'][0]
         self.assertEqual(cs['name'], 'Čeština')
-        self.assertEqual(cs['contributors'], ['Jana Nováková'])
+        self.assertEqual(cs['contributors'], [{'name': 'Jana Nováková'}])
         self.assertEqual(cs['wizard'], {'path': '5.1/cs/wizard.po', 'translated': 1,
                                         'fuzzy': 0, 'untranslated': 1, 'percent': 50})
         self.assertEqual((self.site / 'latest' / 'cs' / 'mail.po').read_bytes(),
@@ -91,6 +91,20 @@ class BuildSiteTest(unittest.TestCase):
         make_version(self.root, '5.0')
         (self.root / '5.0' / 'cs').rename(self.root / '5.0' / 'pt_BR')
         self.assertTrue(any('language code' in p for p in build_site(self.root, self.site)))
+
+    def test_links_contributors(self):
+        make_version(self.root, '5.0')
+        people = self.root / 'contributors.csv'
+        people.write_text('name,orcid,github,homepage\nJana Nováková,0000-0001-2345-678X,jana,\n')
+        self.assertEqual(build_site(self.root, self.site), [])
+        page = (self.site / '5.0' / 'index.html').read_text()
+        self.assertIn('href="https://orcid.org/0000-0001-2345-678X"', page)
+        self.assertIn('href="https://github.com/jana"', page)
+        self.assertNotIn('Homepage', page)
+        people.write_text('name,orcid,github,homepage\nJana Nováková,123,@jana,javascript:x\n')
+        problems = '\n'.join(build_site(self.root, self.site))
+        for column in ('orcid', 'github', 'homepage'):
+            self.assertIn(f'is not a valid {column}', problems)
 
     def test_checks_and_publishes_glossary(self):
         make_version(self.root, '5.0')

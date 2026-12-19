@@ -44,6 +44,13 @@ COMPONENTS = {'wizard.po': 'wizard.pot', 'mail.po': 'mail.pot'}
 CREDIT_RE = re.compile(r'^# ([^<\n]+?) <([^>]*)>, [\d, ]+\.$', re.M)
 BOT_EMAIL_RE = re.compile(r'noreply|weblate', re.I)
 GLOSSARY_COLUMNS = ['term', 'translation', 'note']
+# contributors.csv: column -> what its value must look like
+PERSON_COLUMNS = {
+    'name': re.compile(r'.+'),
+    'orcid': re.compile(r'(\d{4}-){3}\d{3}[\dX]|'),
+    'github': re.compile(r'[A-Za-z0-9-]+|'),
+    'homepage': re.compile(r'https?://\S+|'),
+}
 
 
 def header_fields(path: pathlib.Path) -> dict[str, str]:
@@ -78,6 +85,24 @@ def contributors(po: pathlib.Path) -> list[str]:
         if not BOT_EMAIL_RE.search(email) and name not in names:
             names.append(name)
     return names
+
+
+def read_people(path: pathlib.Path) -> tuple[dict[str, dict], list[str]]:
+    """Links of contributors from contributors.csv, by the name in their PO credit lines."""
+    people, problems = {}, []
+    if not path.is_file():
+        return people, problems
+    with path.open(encoding='utf-8', newline='') as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames != list(PERSON_COLUMNS):
+            return people, [f'{path}: columns must be {",".join(PERSON_COLUMNS)}']
+        for line, row in enumerate(reader, start=2):
+            if row['name'] in people:
+                problems.append(f'{path}:{line}: "{row["name"]}" is listed more than once')
+            problems += [f'{path}:{line}: "{row[column]}" is not a valid {column}'
+                         for column, pattern in PERSON_COLUMNS.items() if not pattern.fullmatch(row[column] or '')]
+            people[row['name']] = {column: row[column] for column in PERSON_COLUMNS if row[column]}
+    return people, problems
 
 
 def read_about(item_dir: pathlib.Path) -> tuple[dict, list[str]]:
@@ -166,7 +191,7 @@ def statistics(po: pathlib.Path) -> dict[str, int]:
     return stats
 
 
-def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, list[str]]:
+def build_version(version_dir: pathlib.Path, site: pathlib.Path, people: dict) -> tuple[dict, list[str]]:
     problems = []
     out_dir = site / version_dir.name
     out_dir.mkdir(parents=True)
@@ -202,7 +227,7 @@ def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, 
         names = contributors(wizard) + [n for n in contributors(locale_dir / 'mail.po')
                                         if n not in contributors(wizard)]
         entry = {'code': code, 'name': header_fields(wizard)['X-Display-Name'],
-                 'contributors': names}
+                 'contributors': [people.get(n, {'name': n}) for n in names]}
         for po_name in COMPONENTS:
             path = f'{version_dir.name}/{code}/{po_name}'
             entry[po_name.removesuffix('.po')] = {'path': path, **statistics(site / path)}
@@ -210,7 +235,8 @@ def build_version(version_dir: pathlib.Path, site: pathlib.Path) -> tuple[dict, 
     return {'version': version_dir.name, 'pot': pots, 'locales': locales}, problems
 
 
-def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tuple[list, list[str]]:
+def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path,
+                  people: dict) -> tuple[list, list[str]]:
     """Knowledge models or templates: <id>/about.ini and <version>/{messages.pot,<code>.po}.
 
     <id> is the whole DSW identifier, such as dsw.root; it can have any number of dots.
@@ -252,8 +278,8 @@ def build_content(kind: str, kind_dir: pathlib.Path, site: pathlib.Path) -> tupl
                 shutil.copy(po, out_dir / po.name)
                 path = f'{rel}/{version_dir.name}/{po.name}'
                 locales.append({'code': code, 'name': header_fields(po)['X-Display-Name'],
-                                'contributors': contributors(po), 'path': path,
-                                **statistics(po)})
+                                'contributors': [people.get(n, {'name': n}) for n in contributors(po)],
+                                'path': path, **statistics(po)})
             versions.append({'version': version_dir.name,
                              'pot': f'{rel}/{version_dir.name}/messages.pot', 'locales': locales})
         items.append({'id': item_dir.name, **about, 'path': rel,
@@ -265,9 +291,10 @@ def build_site(root: pathlib.Path, site: pathlib.Path) -> list[str]:
     if site.exists():
         shutil.rmtree(site)
     site.mkdir(parents=True)
-    versions, problems = [], []
+    people, problems = read_people(root / 'contributors.csv')
+    versions = []
     for version_dir in find_versions(root):
-        version, version_problems = build_version(version_dir, site)
+        version, version_problems = build_version(version_dir, site, people)
         versions.append(version)
         problems += version_problems
     if not versions:
@@ -284,7 +311,7 @@ def build_site(root: pathlib.Path, site: pathlib.Path) -> list[str]:
     for kind, info in CONTENT_KINDS.items():
         index[info['key']] = []
         if (root / kind).is_dir():
-            index[info['key']], kind_problems = build_content(kind, root / kind, site)
+            index[info['key']], kind_problems = build_content(kind, root / kind, site, people)
             problems += kind_problems
     (site / 'index.json').write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n',
                                      encoding='utf-8')

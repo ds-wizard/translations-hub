@@ -43,7 +43,9 @@ Translations are gettext PO files. Any PO editor works; we recommend
 5. Credit yourself: add a line like `# Jana Nováková <jana@example.org>, 2026.`
    to the comments at the top of the file, or add the year to your existing line.
    These names are shown on the site, in the details of the language (email
-   addresses are not).
+   addresses are not). To link your name, add a row to
+   [`contributors.csv`](contributors.csv) with exactly the same name and your ORCID
+   iD, GitHub username or homepage; leave empty what you do not want to share.
 6. Open a pull request. The automatic check tells you if a file is broken; the
    message explains how to fix it.
 

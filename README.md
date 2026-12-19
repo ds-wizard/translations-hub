@@ -87,6 +87,7 @@ knowledge-models/<id>/
     messages.pot        message template exported from DSW
     <code>.po           one translation per language, e.g. cs.po, zh-Hant.po
 templates/<id>/         the same; without a version it is listed as waiting for translators
+contributors.csv        ORCID, GitHub and homepage of the people credited in PO files
 glossary/               shared terms and their agreed translations
 scripts/
   build_site.py         checks every translation and builds the site

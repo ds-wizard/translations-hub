@@ -24,6 +24,7 @@ knowledge-models/<id>/<version>/         e.g. knowledge-models/dsw.root/2.8.1/
   messages.pot        exported from DSW (source, do not edit)
   <code>.po           translation, e.g. cs.po
 templates/<id>/<version>/                same, POT made with dsw-tdk
+contributors.csv      links of the people credited in PO files, by name
 glossary/
   terms.csv           English terms and definitions
   <code>.csv          agreed translations of those terms
@@ -31,7 +32,8 @@ scripts/build_site.py checks everything and builds the site
 scripts/pages.py      the HTML pages; their styles and script are in assets/
 ```
 
-There is no other metadata about translations: the PO header carries it.
+There is no other metadata about translations: the PO header carries it. Never
+guess a link in `contributors.csv`; add only what the person or a project page gives.
 
 ## Commands
 

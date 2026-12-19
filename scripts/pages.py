@@ -22,6 +22,7 @@ GUIDE_URL = ('https://guide.ds-wizard.org/en/latest/application/administration/'
              'settings/translations/index.html')
 CONTRIBUTE_URL = f'{REPO_URL}/blob/main/CONTRIBUTING.md'
 NEW_LANGUAGE_URL = f'{REPO_URL}/issues/new?template=new-language.yml'
+OLD_LOCALES_URL = 'https://github.com/ds-wizard/wizard-locales'
 FEEDBACK_URL = f'{REPO_URL}/issues/new?template=translation-feedback.yml'
 
 # Directory in the repository and on the site -> index.json key, texts, path in the DSW Registry
@@ -49,6 +50,15 @@ def link(url: str, text: str, css: str = '') -> str:
     return f'<a href="{esc(url)}"{f" class={chr(34)}{css}{chr(34)}" if css else ""}>{esc(text)}</a>'
 
 
+def person(who: dict) -> str:
+    """Name of a contributor with the links they have."""
+    links = [(label, base + who[key]) for key, label, base in (
+        ('orcid', 'ORCID', 'https://orcid.org/'), ('github', 'GitHub', 'https://github.com/'),
+        ('homepage', 'Homepage', '')) if key in who]
+    return f'<li>{esc(who["name"])}' + ''.join(
+        f' <a href="{esc(url)}" aria-label="{label} of {esc(who["name"])}">{label}</a>' for label, url in links) + '</li>'
+
+
 def progress(stats: dict, root: str, label: str) -> str:
     """Table cell with the share of translated messages and the download."""
     pct = stats['percent']
@@ -70,7 +80,8 @@ def language_table(version: dict, root: str) -> str:
         counts = ''.join(
             f'<div><dt>{title}</dt><dd>{s["translated"]} translated, {s["fuzzy"]} to review, '
             f'{s["untranslated"]} untranslated</dd></div>' for title, s in files)
-        people = esc(', '.join(loc['contributors'])) or 'Nobody yet'
+        people = ''.join(person(who) for who in loc['contributors'])
+        people = f'<ul class="people">{people}</ul>' if people else 'Nobody yet'
         rows.append(
             f'<tr id="{esc(row_id)}"><th scope="row">{esc(loc["name"])} <code>{esc(loc["code"])}</code></th>'
             + ''.join(progress(s, root, f'{loc["name"]}, {title.lower()}, {version["version"]}')
@@ -133,19 +144,20 @@ def item_card(item: dict, root: str) -> str:
 
 
 def home(index: dict, glossary: list[dict]) -> str:
-    app = index['versions'][0]
+    def status(count: int, noun: str, codes: set) -> str:
+        return f'{plural(count, noun)} · {plural(len(codes), "language")}'
+
+    versions = index['versions']
     cards = [('application/', 'Application', 'The DSW interface and the emails it sends.',
-              f'{plural(len(app["locales"]), "language")} for DSW {app["version"]}')]
+              status(len(versions), 'version', {loc['code'] for v in versions for loc in v['locales']}))]
     for kind, info in CONTENT_KINDS.items():
         items = index[info['key']]
         codes = {loc['code'] for item in items for v in item['versions'] for loc in v['locales']}
-        cards.append((f'{kind}/', info['title'], info['lead'],
-                      f'{plural(len(items), info["one"])}, {plural(len(codes), "language")}'
-                      if codes else f'{plural(len(items), info["one"])} waiting for translators'))
+        cards.append((f'{kind}/', info['title'], info['lead'], status(len(items), info['one'].split()[-1], codes)))
     cards.append(('glossary/', 'Glossary', 'Agreed translations of DSW terms, so every text uses the same words.',
-                  plural(len(glossary), 'term')))
-    grid = ''.join(f'<li class="card"><h3><a href="{url}">{title}</a></h3><p>{text}</p><p class="small">{status}</p></li>'
-                   for url, title, text, status in cards)
+                  status(len(glossary), 'term', {code for term in glossary for code in term['translations']})))
+    grid = ''.join(f'<li class="card"><h3><a href="{url}">{title}</a></h3><p>{text}</p><p class="small">{numbers}</p></li>'
+                   for url, title, text, numbers in cards)
     return f'''<section><h2>What you can find here</h2>
 <p>Every translation is a PO file that you import into your own DSW (5.0 or newer) as it is.
 Messages that are not translated yet are shown in English.</p>
@@ -176,7 +188,10 @@ def application(index: dict, root: str) -> str:
 <p>Files keep their address, so you can download them with a script:</p>
 <p><code>{site}/&lt;version&gt;/&lt;code&gt;/wizard.po</code></p>
 <p>Use <code>latest</code> as the version to always get the newest one (now {index["latest"]}).
-All files are listed in <a href="{root}index.json">index.json</a>.</p></section>''')
+All files are listed in <a href="{root}index.json">index.json</a>.</p>
+<h2>Older than DSW 5.0</h2>
+<p>Translations for DSW 4.24 to 4.35 use another format and stay in the
+<a href="{OLD_LOCALES_URL}">wizard-locales</a> repository, with a branch for each version.</p></section>''')
 
 
 def glossary_page(glossary: list[dict], names: dict[str, str]) -> str:
@@ -290,11 +305,11 @@ def shell(path: str, title: str, band: str, body: str, root: str) -> str:
 {body}
 </main>
 <footer><div class="wrap">
-<div><h2>Translations</h2>{nav}</div>
-<div><h2>Contribute</h2><a href="{CONTRIBUTE_URL}">Contributing guide</a><a href="{NEW_LANGUAGE_URL}">New language</a>
-<a href="{FEEDBACK_URL}">Report a translation</a><a href="{REPO_URL}">GitHub</a></div>
-<div><h2>DSW</h2><a href="https://ds-wizard.org">ds-wizard.org</a><a href="{REGISTRY_URL}">DSW Registry</a>
-<a href="https://guide.ds-wizard.org">User guide</a><a href="{DISCORD_URL}">Discord</a></div>
+<div><h2>Translations</h2>{nav}<a href="{OLD_LOCALES_URL}">Before DSW 5.0</a></div>
+<div><h2>Contribute</h2><a href="{CONTRIBUTE_URL}">Contributing Guide</a><a href="{NEW_LANGUAGE_URL}">New Language</a>
+<a href="{FEEDBACK_URL}">Translation Feedback</a><a href="{REPO_URL}">GitHub</a></div>
+<div><h2>DSW</h2><a href="https://ds-wizard.org">DSW Website</a><a href="{REGISTRY_URL}">DSW Registry</a>
+<a href="https://guide.ds-wizard.org">User Guide</a><a href="{DISCORD_URL}">Discord</a></div>
 <p>Translations are licensed under <a href="{REPO_URL}/blob/main/LICENSE">CC BY 4.0</a> and credited to their contributors.</p>
 </div></footer>
 </body>
