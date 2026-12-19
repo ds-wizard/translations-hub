@@ -120,7 +120,15 @@ tbody th { font-weight: 700; }
 .details dt { font-weight: 700; }
 .details dd { margin: 0; }
 .people { list-style: none; margin: 0; padding: 0; }
-.people a { font-size: .9rem; margin-left: .5rem; }
+.people li { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.25rem; padding: .2rem 0; }
+.people span { min-width: 12rem; }
+.people a { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); }
+.people a:hover { color: var(--link); }
+.people a::before { content: ""; width: 1.1rem; height: 1.1rem; flex: none; }
+.people .orcid::before { background: url(orcid.svg) center / contain no-repeat; }
+/* Masked, so these icons take the text colour in both themes */
+.people .github::before { background: currentColor; -webkit-mask: url(github.svg) center / contain no-repeat; mask: url(github.svg) center / contain no-repeat; }
+.people .homepage::before { background: currentColor; -webkit-mask: url(homepage.svg) center / contain no-repeat; mask: url(homepage.svg) center / contain no-repeat; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-bottom: 1.5rem; }
 .filters label { font-weight: 700; display: grid; gap: .25rem; }
@@ -135,6 +143,8 @@ footer h2 { font-size: 1rem; }
 footer div div a { display: block; color: var(--muted); }
 footer p { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 1.25rem; margin: 0; color: var(--muted); }
 
+/* Keeps the menu on one line until it moves below the logo */
+@media (min-width: 901px) and (max-width: 1080px) { .brand span { display: none; } }
 @media (max-width: 900px) {
   .topbar { position: static; }
   .topbar .wrap { flex-wrap: wrap; padding-top: .75rem; padding-bottom: .75rem; }

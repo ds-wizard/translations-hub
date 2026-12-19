@@ -1,7 +1,6 @@
 # Marek Suchánek <marek.suchanek@ds-wizard.org>, 2023.
 # Paulette Lieby <paulette.lieby@france-bioinformatique.fr>, 2023, 2024, 2025.
 # Jana Martínková <j.martinkova@outlook.com>, 2025.
-# Sylmilaf1be602546e5431a <sylvain@milanesi.fr>, 2025.
 # Weblate <noreply-mt-weblate@weblate.org>, 2025, 2026.
 # DeepL <noreply-mt-deepl@weblate.org>, 2025.
 # Sylvain Milanesi <sylvain.milanesi@france-bioinformatique.fr>, 2025, 2026.

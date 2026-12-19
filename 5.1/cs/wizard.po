@@ -5,7 +5,7 @@
 # Weblate <noreply-mt-weblate@weblate.org>, 2025, 2026.
 # DeepL <noreply-mt-deepl@weblate.org>, 2025.
 # Weblate Translation Memory <noreply-mt-weblate-translation-memory@weblate.org>, 2025, 2026.
-# xnovotna <xnovotna@mendelu.cz>, 2025.
+# Veronika Novotná <xnovotna@mendelu.cz>, 2025.
 # Marek Suchánek <marek.suchanek@gmail.com>, 2026.
 msgid ""
 msgstr ""

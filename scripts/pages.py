@@ -52,11 +52,14 @@ def link(url: str, text: str, css: str = '') -> str:
 
 def person(who: dict) -> str:
     """Name of a contributor with the links they have."""
-    links = [(label, base + who[key]) for key, label, base in (
-        ('orcid', 'ORCID', 'https://orcid.org/'), ('github', 'GitHub', 'https://github.com/'),
-        ('homepage', 'Homepage', '')) if key in who]
-    return f'<li>{esc(who["name"])}' + ''.join(
-        f' <a href="{esc(url)}" aria-label="{label} of {esc(who["name"])}">{label}</a>' for label, url in links) + '</li>'
+    links = ''
+    for key, label, base in (('orcid', 'ORCID', 'https://orcid.org/'), ('github', 'GitHub', 'https://github.com/'),
+                             ('homepage', 'Homepage', '')):
+        if key in who:
+            text = who[key].split('://')[-1].rstrip('/')
+            links += (f'<a class="{key}" href="{esc(base + who[key])}" title="{label}" '
+                      f'aria-label="{label} of {esc(who["name"])}: {esc(text)}">{esc(text)}</a>')
+    return f'<li><span>{esc(who["name"])}</span>{links}</li>'
 
 
 def progress(stats: dict, root: str, label: str) -> str:
