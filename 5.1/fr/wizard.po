@@ -215,7 +215,7 @@ msgstr "La réponse doit contenir au plus %s."
 
 #: packages/elm-common/elm/Common/Api/Models/KnowledgeModel/Question/QuestionValidation.elm:435
 msgid "Date must be on or after %s."
-msgstr ""
+msgstr "La date doit être à %s ou après."
 
 #: packages/elm-common/elm/Common/Api/Models/KnowledgeModel/Question/QuestionValidation.elm:449
 msgid "Date must be on or before %s."
@@ -223,7 +223,7 @@ msgstr ""
 
 #: packages/elm-common/elm/Common/Api/Models/KnowledgeModel/Question/QuestionValidation.elm:463
 msgid "Date and time must be on or after %s."
-msgstr ""
+msgstr "La date et l'heure doivent correspondre à %s ou après."
 
 #: packages/elm-common/elm/Common/Api/Models/KnowledgeModel/Question/QuestionValidation.elm:477
 msgid "Date and time must be on or before %s."
